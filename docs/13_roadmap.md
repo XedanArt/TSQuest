@@ -23,7 +23,7 @@
 ## P2 — Le RPG
 
 - [x] Classes et stats (PV, PM, PA, dégâts, résistances) — voir docs/18 + docs/19
-- [ ] Sorts (talents signature par origine, voies en P2+)
+- [x] Sorts signature (18 sorts = 6 origines × voies, données dans `game/spells.ts`) — voir docs/20 ; lancement en combat viendra avec le moteur de combat
 - [ ] Combat tour par tour type Dofus (initiateur, PM/PA, portée, ligne de vue)
 - [ ] Inventaire et objets (données ECS + UI DOM)
 - [ ] Multi-maps : transitions, coordonnées globales ↔ locales

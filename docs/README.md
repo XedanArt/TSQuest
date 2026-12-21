@@ -33,6 +33,7 @@ Documentation du projet **TSQuest** (RPG type Dofus-like, TypeScript sans moteur
 | 17 | [17_onboarding.md](17_onboarding.md) | Guide pédagogique complet, couche par couche |
 | 18 | [18_stats_classes.md](18_stats_classes.md) | Stats, AvatarState, formules, sauvegarde |
 | 19 | [19_origines.md](19_origines.md) | Catalogue des Origines (lore Vesper → code) |
+| 20 | [20_sorts.md](20_sorts.md) | Sorts signature (talents d'Origine, lore Vesper → code) |
 
 ## Convention de maintenance (à respecter à chaque session)
 

@@ -9,7 +9,7 @@ TSQuest/
 ├── .gitignore                  node_modules/, dist/
 ├── docs/                       ← cette documentation
 │   ├── README.md               index
-│   ├── 00…17_*.md             la doc (voir 00_overview.md)
+│   ├── 00…20_*.md             la doc (voir 00_overview.md)
 │   └── changelogs/            une date = une session
 └── src/
     ├── main.ts                 bootstrap : Pixi, ticker, ordre des systèmes
@@ -17,6 +17,7 @@ TSQuest/
     │   ├── config.ts           constantes (grille, tuiles, seed, palette)
     │   ├── origines.ts         catalogue des 6 Origines (données pures, lore Vesper)
     │   ├── stats.ts            AvatarState + formules (computeAvatar, dégâts, crit)
+│   ├── spells.ts           catalogue des 18 sorts signature (données pures, lore Vesper)
     │   ├── types.ts            GridPos + composants ECS (dont path, avatar)
     │   ├── rng.ts              mulberry32 (déterministe)
     │   ├── map.ts              TileMap, génération, isWalkable
