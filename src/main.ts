@@ -6,7 +6,7 @@
  * « touche pressée » du clavier.
  *
  * Ordre des systèmes (chaque étape ajoute la sienne) :
- *   movement → marker → render → hud → dialogue → save
+ *   movement → marker → render → hud → bottom-bar → dialogue → journal → save
  */
 import { Application, Container } from "pixi.js";
 import { BG_COLOR, GRID_HEIGHT, GRID_WIDTH, WORLD_SEED } from "./game/config";
@@ -16,6 +16,7 @@ import { createNpcs, placeNpcs } from "./game/npcs";
 import { createOccupancy } from "./game/occupancy";
 import { mulberry32 } from "./game/rng";
 import { createFoeSpawns, type FoeEntity } from "./game/enemies";
+import { createQuestLog, trouverQuete } from "./game/quests";
 import type { Entity } from "./game/types";
 import { clearSave, loadGame, saveGame } from "./game/save";
 import { computeAvatar } from "./game/stats";
@@ -26,6 +27,7 @@ import { setupKeyboard, endFrame } from "./input/keyboard";
 import { setupMouse } from "./input/mouse";
 import { setupCombatUi, type CombatUi } from "./systems/combat_ui";
 import { setupBottomBar } from "./systems/bottom_bar";
+import { setupJournal } from "./systems/journal";
 import { setupDialogue } from "./systems/dialogue";
 import { setupHud } from "./systems/hud";
 import { setupMarker } from "./systems/marker";
@@ -65,6 +67,10 @@ async function main(): Promise<void> {
   // alors STRICTEMENT identique à celle de la partie sauvegardée.
   const save = loadGame();
   let seed = save?.seed ?? WORLD_SEED;
+
+  // Livre de quêtes (P2 étape 7) : restauré depuis la sauvegarde si présent.
+  const questLog = createQuestLog();
+  questLog.hydrater(save?.quetes);
 
   // Origine du joueur (P2) : celle de la sauvegarde si valide, sinon on
   // affiche le choix d'origine (modal DOM) et on attend la décision.
@@ -195,6 +201,7 @@ async function main(): Promise<void> {
       niveau: a?.niveau,
       xp: a?.xp,
       inventaire: a?.inventaire,
+      quetes: questLog.serialize(),
     });
   };
 
@@ -236,6 +243,10 @@ async function main(): Promise<void> {
           }
           if (gain.niveauxGagnes > 0) notifier(`Niveau ${gain.nouveauNiveau} atteint !`);
         }
+        // Objectifs « tuer X créatures » des quêtes actives (P2 étape 7).
+        for (const q of questLog.progresTuer(foe.foe.def.id)) {
+          notifier(`Objectif atteint : ${q.titre}`);
+        }
         persister();
       } else {
         player.grid = { x: Math.floor(GRID_WIDTH / 2), z: Math.floor(GRID_HEIGHT / 2) };
@@ -256,6 +267,50 @@ async function main(): Promise<void> {
     },
   };
 
+  // Journal (P2 étape 7) : panneau modal ouvert depuis le bouton 📜.
+  const journal = setupJournal(mustPresent<HTMLElement>("journal"), questLog);
+
+  // Handler des boutons de conversation (vue Hades-like) : les ids sont
+  // structurés « action:questId » (accepter / refuser / valider).
+  const onConversationAction = (actionId: string): void => {
+    const sep = actionId.indexOf(":");
+    if (sep === -1) return;
+    const action = actionId.slice(0, sep);
+    const questId = actionId.slice(sep + 1);
+
+    if (action === "accepter") {
+      if (questLog.accepter(questId)) {
+        notifier(`Quête acceptée : ${trouverQuete(questId)?.titre ?? questId}`);
+        persister();
+      }
+      return;
+    }
+
+    if (action === "valider") {
+      const def = questLog.valider(questId);
+      if (def === null) return;
+      const a = player.avatar;
+      if (a !== undefined) {
+        const gain = appliquerXpEtButin(
+          a,
+          requireOrigine(a.origineId),
+          def.recompense.xp,
+          def.recompense.butin ?? {},
+        );
+        notifier(`Quête terminée : ${def.titre}`);
+        notifier(`+${def.recompense.xp} XP`);
+        for (const [id, qte] of Object.entries(def.recompense.butin ?? {})) {
+          notifier(`Récompense : ${nomDeItem(id)} ×${qte}`);
+        }
+        if (gain.niveauxGagnes > 0) notifier(`Niveau ${gain.nouveauNiveau} atteint !`);
+      }
+      persister();
+      return;
+    }
+
+    // "refuser" : rien à faire, la conversation est déjà fermée.
+  };
+
   const onGridClick = setupClickHandler({
     map,
     occupancy,
@@ -266,6 +321,8 @@ async function main(): Promise<void> {
     dialogue: dialogue.api,
     marker: marker.api,
     combat: combatUi,
+    questLog,
+    onConversationAction,
   });
   setupMouse(app.canvas, toGrid, onGridClick);
 
@@ -284,6 +341,7 @@ async function main(): Promise<void> {
   mustPresent<HTMLButtonElement>("new-game").addEventListener("click", () => {
     clearSave();
     seed = WORLD_SEED;
+    questLog.reinitialiser();
     player.grid = { x: Math.floor(GRID_WIDTH / 2), z: Math.floor(GRID_HEIGHT / 2) };
     player.moveTarget = undefined;
     player.moveProgress = undefined;
@@ -307,8 +365,11 @@ async function main(): Promise<void> {
     marker.system,                  // surbrillance cible + flash rouge
     setupRender(),                  // synchronise les vues Pixi avec les données
     setupHud(player, mustPresent<HTMLElement>("hud")),
-    setupBottomBar(player, mustPresent<HTMLElement>("bottom-bar")),
+    setupBottomBar(player, mustPresent<HTMLElement>("bottom-bar"), (index) => {
+      if (index === 1) journal.api.toggle(); // bouton 📜 → Journal
+    }),
     dialogue.system,                // clavier de dialogue (Espace/Entrée/E/Échap)
+    journal.system,                 // panneau Journal (Échap ferme, re-render par signature)
     saveSystem,                    // persistance localStorage
   ];
 

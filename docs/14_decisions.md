@@ -50,3 +50,9 @@ Format léger : contexte → décision → conséquences. Numérotées, on n'eff
 - **Contexte** : il faut un premier système de combat. Risques : mélanger logique et affichage, ou passer par le monde Pixi pour les animations de duel.
 - **Décision** : trois couches strictement séparées — bestiaire en données pures (`enemies.ts`), moteur de combat **pur** (`combat.ts` : aucune référence au DOM ni à Pixi, il retourne des `string[]` de log et modifie les entités réelles), UI DOM (`combat_ui.ts` : panneau HTML/CSS comme le reste de l'UI, ADR-005). Le mouvement est gelé pendant le combat via le prédicat `blocked()` passé à `setupMovement`.
 - **Conséquences** : le moteur est testable sans navigateur ; l'équilibrage se fait dans les données ; l'UI reste du DOM simple (pas de framework) ; limite assumée : pas de multi-combat ni d'animations monde pendant la phase ennemie.
+
+## ADR-009 — Système de quêtes maison, data-driven (P2)
+
+- **Contexte** : il faut un cycle « PNJ propose → joueur accepte → objectif → remise au donneur → récompense », avec une vue de dialogue Hades-like et un Journal.
+- **Décision** : trois couches calquées sur le combat (ADR-008) — définitions de quêtes en données pures (`game/quests.ts`, table `QUESTS`), modèle de conversation en données pures (`game/conversations.ts`), rendu DOM (`systems/dialogue.ts` overlay plein écran + `systems/journal.ts` panneau à onglets). Le `QuestLog` est une fabrique close avec mutations explicites ; la détection d'objectif est déclenchée par les systèmes de jeu (`progresTuer` depuis le hook victoire, `progresParler` depuis interaction.ts), jamais par l'affichage.
+- **Conséquences** : ajouter une quête = une entrée de table ; la sauvegarde dresse un `Record<id, {etat, progression}>` optionnel (rétro-compatible) ; limite assumée : pas de chaînes de quêtes ni de prérequis en v1.

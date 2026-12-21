@@ -32,6 +32,11 @@ export interface SaveData {
   xp?: number;
   /** Butin : id d'objet → quantité (P2 étape 5). */
   inventaire?: Record<string, number>;
+  /**
+   * Livre de quêtes (P2 étape 7) : id de quête → état. Optionnel : une
+   * sauvegarde sans ce champ reste valide (aucune quête acceptée).
+   */
+  quetes?: Record<string, { etat: string; progression: number }>;
 }
 
 const SAVE_KEY = "tsquest:save:v1";
@@ -65,7 +70,8 @@ export function loadGame(): SaveData | null {
       (data.voie !== undefined && typeof data.voie !== "string") ||
       (data.niveau !== undefined && (!Number.isInteger(data.niveau) || data.niveau < 1)) ||
       (data.xp !== undefined && (!Number.isInteger(data.xp) || data.xp < 0)) ||
-      (data.inventaire !== undefined && !inventaireValide(data.inventaire))
+      (data.inventaire !== undefined && !inventaireValide(data.inventaire)) ||
+      (data.quetes !== undefined && !quetesValides(data.quetes))
     ) {
       return null;
     }
@@ -78,6 +84,7 @@ export function loadGame(): SaveData | null {
       niveau: data.niveau,
       xp: data.xp,
       inventaire: data.inventaire,
+      quetes: data.quetes,
     };
   } catch {
     return null;
@@ -90,6 +97,24 @@ function inventaireValide(inv: unknown): boolean {
   return Object.values(inv as Record<string, unknown>).every(
     (q) => typeof q === "number" && Number.isInteger(q) && q >= 0,
   );
+}
+
+/** Validation d'un livre de quêtes : objet dont chaque valeur a un état connu et une progression entière ≥ 0. */
+const ETATS_QUETES_VALIDES: readonly string[] = ["active", "a_rendre", "terminee"];
+
+function quetesValides(quetes: unknown): boolean {
+  if (typeof quetes !== "object" || quetes === null || Array.isArray(quetes)) return false;
+  return Object.values(quetes as Record<string, unknown>).every((v) => {
+    if (typeof v !== "object" || v === null) return false;
+    const e = v as { etat?: unknown; progression?: unknown };
+    return (
+      typeof e.etat === "string" &&
+      ETATS_QUETES_VALIDES.includes(e.etat) &&
+      typeof e.progression === "number" &&
+      Number.isInteger(e.progression) &&
+      e.progression >= 0
+    );
+  });
 }
 
 /** Efface la sauvegarde (bouton « Nouvelle partie »). */

@@ -37,6 +37,7 @@ Documentation du projet **TSQuest** (RPG type Dofus-like, TypeScript sans moteur
 | 21 | [21_combat.md](21_combat.md) | Combat tour par tour 1v1 (moteur pur, bestiaire, UI) |
 | 22 | [22_voie_progression.md](22_voie_progression.md) | Voies, XP, montée de niveau, butin, HUD hors combat |
 | 23 | [23_ui_bottom_bar.md](23_ui_bottom_bar.md) | Barre inférieure hors combat (orbe PV, slots rapides, sorts, boutons système) |
+| 24 | [24_quetes.md](24_quetes.md) | Système de quêtes, dialogue Hades-like, Journal (onglets Quêtes/Informations) |
 
 ## Convention de maintenance (à respecter à chaque session)
 

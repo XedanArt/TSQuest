@@ -12,10 +12,13 @@ Grâce au déterminisme, une sauvegarde minimaliste suffit :
 
 ```ts
 // localStorage, une clé par slot (tsquest:save:v1)
-{ seed: number, x: number, z: number, origine?: string }
+{ seed: number, x: number, z: number,
+  origine?: string, voie?: string, niveau?: number, xp?: number,
+  inventaire?: Record<string, number>,
+  quetes?: Record<string, { etat: string; progression: number }> }
 ```
 
-`origine` (P2) est **optionnel** : une sauvegarde P1 reste valide et le jeu redemande le choix d'origine au boot.
+Tous les champs de progression sont **optionnels** et validés au chargement (`save.ts`) : une sauvegarde d'une étape antérieure reste valide — le jeu redemande le choix d'Origine/Voie le cas échéant. Les quêtes (docs/24) sont restaurées de façon défensive : toute entrée invalide est ignorée.
 
 La carte n'a pas besoin d'être sérialisée : elle se régénère à l'identique depuis le seed. Les futurs états de jeu (quêtes, inventaire) seront ajoutés à cette structure.
 

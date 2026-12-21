@@ -22,13 +22,15 @@ TSQuest/
     │   ├── enemies.ts          bestiaire placeholder (xp, butin) + placement des spawns
     │   ├── progression.ts      XP, xpNeededForLevel, appliquerXpEtButin
     │   ├── combat.ts           moteur de combat tour par tour 1v1 (logique PURE)
+    │   ├── quests.ts           système de quêtes : types, table QUESTS, QuestLog (logique PURE)
+    │   ├── conversations.ts    construction du modèle de vue des dialogues (données pures)
     │   ├── types.ts            GridPos + composants ECS (dont path, avatar)
     │   ├── rng.ts              mulberry32 (déterministe)
     │   ├── map.ts              TileMap, génération, isWalkable
     │   ├── pathfinding.ts      A* 4-voisinage (heuristique Manhattan)
     │   ├── occupancy.ts         occupation des cases (PNJ) — Set<number>
-    │   ├── npcs.ts             définitions + placement des PNJ
-    │   ├── save.ts             sauvegarde localStorage (seed + position)
+    │   ├── npcs.ts             définitions + placement des PNJ (avec emoji de portrait)
+    │   ├── save.ts             sauvegarde localStorage (seed + position + quêtes)
     │   └── world.ts            GameWorld (miniplex), PlayerEntity, createPlayer
     ├── input/
     │   ├── keyboard.ts         état clavier (isDown/wasPressed/endFrame)
@@ -39,12 +41,13 @@ TSQuest/
     ├── systems/
     │   ├── movement.ts         progression sur grille : chemin A* puis clavier (gel via blocked())
     │   ├── combat_ui.ts        panneau DOM #combat (boutons sorts, barres PV, log)
-    │   ├── interaction.ts      router des clics : dialogue / PNJ / déplacement
-    │   ├── dialogue.ts         boîte de dialogue DOM (Espace/Entrée/E/Échap)
+    │   ├── interaction.ts      router des clics : dialogue / PNJ / déplacement (progresse les quêtes « parler »)
+    │   ├── dialogue.ts         overlay plein écran type Hades (joueur/NPC, boîte centrale, actions)
     │   ├── marker.ts           marqueur de cible pulsant + flash rouge
     │   ├── render.ts           interpolation grid→écran, tri en profondeur
     │   ├── toasts.ts           notifications éphémères (notifier())
     │   ├── hud.ts              fiche personnage DOM (structure unique, dédup clé)
+    │   ├── journal.ts          panneau Journal (onglets Quêtes / Informations)
     │   └── bottom_bar.ts       barre inférieure hors combat (orbe PV, slots, sorts, boutons système)
     └── render/
         ├── iso.ts              projection 2:1, sol, rochers, sprites, screenToGrid
@@ -68,3 +71,5 @@ TSQuest/
 | Nouvel objet / trophée | table `ITEMS` dans `src/game/items.ts` (données pures) |
 | Nouvelle formule de progression | `src/game/progression.ts` (logique pure, testable) |
 | Nouvelle règle de blocage | prédicat `isFree` dans `main.ts` (une seule définition) |
+| Nouvelle quête | table `QUESTS` dans `src/game/quests.ts` (données pures, voir docs/24) |
+| Dialogue Hades-like / quêtes | `src/game/conversations.ts` (modèle) + `src/systems/dialogue.ts` (rendu) + CSS `index.html` |

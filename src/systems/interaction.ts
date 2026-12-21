@@ -4,7 +4,7 @@
  * Un seul point d'entrée (`onGridClick`) qui arbitre, dans cet ordre :
  * 1. dialogue ouvert  → le clic avance/ferme le dialogue ;
  * 1bis. combat actif  → le clic est ignoré (le panneau DOM prend la main) ;
- * 2. case d'un PNJ    → adjacent ? parler : cheminer vers une case voisine ;
+ * 2. case d'un PNJ    → adjacent ? conversation (vue Hades) : cheminer ;
  * 2bis. case d'un ennemi → adjacent ? combat : cheminer vers une case voisine ;
  * 3. case hors carte / bloquée / occupée → flash rouge (blocage propre) ;
  * 4. case libre        → A* puis remplissage du composant `path`.
@@ -14,7 +14,9 @@
  */
 import type { CombatUi } from "./combat_ui";
 import type { FoeEntity } from "../game/enemies";
+import { construireConversation } from "../game/conversations";
 import type { NpcDef } from "../game/npcs";
+import type { QuestLog } from "../game/quests";
 import type { IsFree } from "../game/pathfinding";
 import { findPath } from "../game/pathfinding";
 import type { TileMap } from "../game/map";
@@ -23,6 +25,8 @@ import type { GridPos } from "../game/types";
 import type { PlayerEntity } from "../game/world";
 import type { DialogueApi } from "./dialogue";
 import type { MarkerApi } from "./marker";
+import { PORTRAIT_PAR_ORIGINE } from "./bottom_bar";
+import { notifier } from "./toasts";
 
 export interface InteractionDeps {
   map: TileMap;
@@ -34,6 +38,9 @@ export interface InteractionDeps {
   dialogue: DialogueApi;
   marker: MarkerApi;
   combat: CombatUi;
+  questLog: QuestLog;
+  /** Recevant l'id d'action d'un bouton de conversation (accepter/refuser/valider). */
+  onConversationAction: (actionId: string) => void;
 }
 
 const manhattan = (ax: number, az: number, bx: number, bz: number): number =>
@@ -48,7 +55,7 @@ const NEIGHBORS: readonly { x: number; z: number }[] = [
 ];
 
 export function setupClickHandler(deps: InteractionDeps): (g: GridPos) => void {
-  const { map, player, npcs, foes, isFree, dialogue, marker, combat } = deps;
+  const { map, player, npcs, foes, isFree, dialogue, marker, combat, questLog, onConversationAction } = deps;
 
   return (g: GridPos): void => {
     // 1. Dialogue ouvert : le clic avance le texte (prioritaire absolue).
@@ -65,7 +72,19 @@ export function setupClickHandler(deps: InteractionDeps): (g: GridPos) => void {
     const npc = npcs.find((n) => n.x === g.x && n.z === g.z);
     if (npc !== undefined) {
       if (manhattan(player.grid.x, player.grid.z, npc.x, npc.z) === 1) {
-        dialogue.start(npc); // adjacent : on parle
+        // Adjacent : on parle. Objectifs « parler à X » d'abord progressés
+        // (pour que la vue de dialogue sache déjà quoi afficher), puis on
+        // construit la conversation (vue Hades-like : portraits + rectangle).
+        for (const q of questLog.progresParler(npc.id)) {
+          notifier(`Objectif atteint : ${q.titre}`);
+        }
+        const joueur = {
+          nom: "Toi",
+          emoji: player.avatar !== undefined
+            ? (PORTRAIT_PAR_ORIGINE[player.avatar.origineId] ?? "👤")
+            : "👤",
+        };
+        dialogue.start(construireConversation(npc, questLog, joueur), onConversationAction);
         return;
       }
       // Pas adjacent : cheminer vers la case voisine libre la plus proche.

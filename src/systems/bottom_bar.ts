@@ -7,8 +7,8 @@
  *     d'armes/objets pour l'instant vides (logique à venir).
  *  3. **Barre de sorts** : grille de 3 rangées × N colonnes de petits
  *     carrés, peuplée depuis `sortsDeJoueur()` (Origine + Voie).
- *  4. **Boutons système** (grille 2×2) : inventaire, caractéristiques,
- *     livre des sorts, options — placeholders visuels pour l'instant.
+ *  4. **Boutons système** (grille 2×2) : le bouton 📜 ouvre le Journal
+ *     (quêtes) ; les autres restent des placeholders visuels.
  *
  * Comme `hud.ts`, la structure est construite UNE seule fois puis le
  * contenu n'est rafraîchi que quand une clé de changement pertinent bouge
@@ -26,8 +26,10 @@ import type { ElementId } from "../game/origines";
 import type { Sort } from "../game/spells";
 import type { PlayerEntity, System } from "../game/world";
 
-/** Portrait placeholder par Origine (emoji, remplaçable par un asset). */
-const PORTRAIT_PAR_ORIGINE: Record<string, string> = {
+/** Portrait placeholder par Origine (emoji, remplaçable par un asset).
+ * Exporté : la vue de dialogue et l'interaction s'en servent pour le
+ * portrait du joueur (côté « premier plan »). */
+export const PORTRAIT_PAR_ORIGINE: Record<string, string> = {
   catalyzer: "⚗️",
   dorvaal: "🐺",
   demino: "🛡️",
@@ -45,10 +47,10 @@ const ICON_PAR_ELEMENT: Record<ElementId, string> = {
   neutre: "⚔️",
 };
 
-/** Boutons système : [icône, tooltip] — fonctionnels plus tard. */
+/** Boutons système : [icône, tooltip]. Seul 📜 (Journal) est câblé. */
 const BOUTONS_SYSTEME: readonly (readonly [string, string])[] = [
   ["🎒", "Inventaire — à venir"],
-  ["📜", "Caractéristiques — à venir"],
+  ["📜", "Journal — quêtes & informations"],
   ["📖", "Livre des sorts — à venir"],
   ["⚙️", "Options — à venir"],
 ];
@@ -71,8 +73,15 @@ function infoBulleSort(sort: Sort): string {
 /**
  * Construit la bottom bar dans `el` (le `<div id="bottom-bar">` du HTML)
  * et retourne le système de rafraîchissement (à ajouter à la boucle).
+ *
+ * @param onSysClick - (optionnel) appelé avec l'index du bouton système
+ * cliqué (0=🎒 1=📜 2=📖 3=⚙️). main.ts branche l'index 1 sur le Journal.
  */
-export function setupBottomBar(player: PlayerEntity, el: HTMLElement): System {
+export function setupBottomBar(
+  player: PlayerEntity,
+  el: HTMLElement,
+  onSysClick?: (index: number) => void,
+): System {
   let last = "";
 
   el.textContent = "";
@@ -118,16 +127,19 @@ export function setupBottomBar(player: PlayerEntity, el: HTMLElement): System {
     }
   }
 
-  // ── 4. Boutons système (inventaire, fiche, sorts, options) ────────────
+  // ── 4. Boutons système (journal, puis placeholders) ──────────────────
   const sys = div("bb-section bb-system");
-  for (const [icone, tip] of BOUTONS_SYSTEME) {
+  BOUTONS_SYSTEME.forEach(([icone, tip], index) => {
     const b = document.createElement("button");
     b.type = "button";
     b.className = "bb-slot bb-sys-btn";
     b.textContent = icone;
     b.title = tip;
+    if (onSysClick !== undefined) {
+      b.addEventListener("click", () => onSysClick(index));
+    }
     sys.appendChild(b);
-  }
+  });
 
   el.append(sectionHp, quick, sortsZone, sys);
 

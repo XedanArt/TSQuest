@@ -46,4 +46,5 @@ Détails dans [13_roadmap.md](13_roadmap.md).
 | [21_combat.md](21_combat.md) | Combat tour par tour 1v1 |
 | [22_voie_progression.md](22_voie_progression.md) | Voies, XP, progression, butin, HUD |
 | [23_ui_bottom_bar.md](23_ui_bottom_bar.md) | Barre inférieure hors combat |
+| [24_quetes.md](24_quetes.md) | Système de quêtes, dialogue Hades-like, Journal |
 | [changelogs/](changelogs/) | Journal des sessions |

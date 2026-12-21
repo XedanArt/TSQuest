@@ -1,10 +1,10 @@
 /**
  * PNJ : définitions statiques (données pures, pas de rendu, pas de DOM).
  *
- * Un PNJ = une donnée : identité, couleur, position sur la grille, et ses
- * lignes de dialogue. Le dialogue est une simple table de chaînes : pas de
- * JSON chargé, pas de système de quêtes pour l'instant — la complexité
- * viendra plus tard (P3+), la donnée restera le même type.
+ * Un PNJ = une donnée : identité, emoji (placeholder de portrait), couleur,
+ * position sur la grille, et ses lignes de dialogue. Le dialogue est une simple
+ * table de chaînes : pas de JSON chargé. Le lien PNJ → quête se fait par
+ * `QuestDef.donneur` (voir `game/quests.ts`), pas par un champ ici.
  */
 import type { TileMap } from "./map";
 import type { Occupancy } from "./occupancy";
@@ -12,8 +12,10 @@ import type { Occupancy } from "./occupancy";
 export interface NpcDef {
   /** Identifiant stable (sert de clé si on ajoute des quêtes plus tard). */
   id: string;
-  /** Nom affiché dans la boîte de dialogue. */
+  /** Nom affiché dans la vue de dialogue. */
   name: string;
+  /** Emoji placeholder de portrait (vue de dialogue Hades-like). */
+  emoji: string;
   /** Couleur du corps (rendu). */
   color: number;
   /** Case occupée sur la grille (le joueur ne peut jamais l'entrer). */
@@ -33,6 +35,7 @@ export function createNpcs(cx: number, cz: number): NpcDef[] {
     {
       id: "aline",
       name: "Aline l'herboriste",
+      emoji: "🌿",
       color: 0x6fc3f7,
       x: cx - 3,
       z: cz + 1,
@@ -45,6 +48,7 @@ export function createNpcs(cx: number, cz: number): NpcDef[] {
     {
       id: "bruno",
       name: "Bruno le garde",
+      emoji: "🛡️",
       color: 0xe06c75,
       x: cx + 3,
       z: cz - 1,
