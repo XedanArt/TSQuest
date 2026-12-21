@@ -3,8 +3,10 @@
 ## Démarrage
 
 1. Ouvrir le jeu (dev : `npm run dev`, prod : servir `dist/`).
-2. Le HUD (haut gauche) affiche la position grille du joueur ; le hint (bas) rappelle les commandes.
-3. Le joueur apparaît **à sa position sauvegardée** si une sauvegarde valide existe (case praticable et non occupée), sinon au centre de la carte.
+2. **Aucune sauvegarde valide** : l'écran de choix d'**Origine** s'ouvre, puis l'écran de choix de **Voie** (filtre les sorts, docs/22). La partie démarre avec l'avatar computing depuis ces choix.
+3. **Sauvegarde valide** : reprise directe (voie, niveau, XP et inventaire restaurés).
+4. Le HUD (haut gauche) affiche la **fiche personnage** (Origine, Voie, Niveau, barre XP, PV, PA·PM, stats, sorts, inventaire) ; le hint (bas) rappelle les commandes.
+5. Le joueur apparaît **à sa position sauvegardée** si une sauvegarde valide existe (case praticable et non occupée), sinon au centre de la carte.
 
 ## Clic-déplacer (contrôle principal, ADR-007)
 
@@ -28,6 +30,7 @@
 - **Fin du tour** : phase ennemie (pas glouton + attaque), puis le joueur retrouve ses PA.
 - **Initiative 50/50** (rng seedée) : si l'ennemi la gagne, il joue avant le joueur.
 - **Victoire** : l'ennemi disparaît et sa case est libérée ; **défaite** : le joueur est remis à PV max. Bouton « Continuer » pour fermer le panneau.
+- **Victoire = progression** (docs/22) : toasts « +X XP », trophée ajouté à l'inventaire, montée de niveau éventuelle (PV/PM/PA restaurés), puis **sauvegarde immédiate** de l'état (voie/niveau/XP/inventaire).
 - Les ennemis vivants **occupent leur case** : ils bloquent le passage comme les PNJ.
 
 ## Clavier (confort)
@@ -45,8 +48,9 @@
 ## Sauvegarde
 
 - **Automatique** : à chaque changement de case, `seed + position` est écrit dans `localStorage` (clé `tsquest:save:v1`).
+- Champs de progression (docs/22) : `voie`, `niveau`, `xp`, `inventaire` — optionnels et validés au chargement, donc rétro-compatibles avec les vieilles sauvegardes.
 - Rechargement de la page = reprise exacte (même seed ⇒ même carte).
-- **« Nouvelle partie »** (bouton haut droite) : efface la sauvegarde, replace le joueur au centre, referme les dialogues.
+- **« Nouvelle partie »** (bouton haut droite) : efface la sauvegarde, relance le tunnel Origine → Voie, referme les dialogues.
 
 ## Flows futurs (roadmap)
 
@@ -54,5 +58,6 @@
 |---|---|---|
 | Clic-déplacer + pathfinding A* | P1 ✅ | — |
 | Dialogue NPC | P1 ✅ | — |
-| Combat tour par tour 1v1 | P2 ✅ (docs/21) | Ligne de vue, Voie, multi-combat = futurs |
+| Combat tour par tour 1v1 | P2 ✅ (docs/21) | Ligne de vue, multi-combat = futurs |
+| Voie + XP/progression/butin | P2 ✅ (docs/22) | Multi-voies en cours de partie = futur |
 | Multi-maps + transitions | P2 | Registre de maps |

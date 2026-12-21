@@ -15,7 +15,11 @@ import type { OrigineDef, OrigineId, Resistances } from "./origines";
 /** État complet d'un avatar, attaché à l'entité joueur (`Components.avatar`). */
 export interface AvatarState {
   origineId: OrigineId;
+  /** Voie (spécialisation) choisie ; `null` = aucune (sauvegarde P2 antérieure). */
+  voieId: string | null;
   niveau: number;
+  /** Points d'expérience cumulés ( progression : voir progression.ts ). */
+  xp: number;
   /** Ressources courantes. */
   pv: number;
   pm: number;
@@ -31,6 +35,8 @@ export interface AvatarState {
   chance: number;
   /** Résistances élémentaires, en pourcentages (0-100). */
   resistances: Resistances;
+  /** Butin accumulé : id d'objet → nombre possédé (voir items.ts). */
+  inventaire: Record<string, number>;
 }
 
 /**
@@ -46,7 +52,9 @@ export function computeAvatar(origine: OrigineDef, niveau: number): AvatarState 
   const pvMax = b.pv + g.pv * (n - 1);
   return {
     origineId: origine.id,
+    voieId: null,
     niveau: n,
+    xp: 0,
     pv: pvMax,
     pm: b.pm + g.pm * (n - 1),
     pa: b.pa + g.pa * (n - 1),
@@ -58,6 +66,7 @@ export function computeAvatar(origine: OrigineDef, niveau: number): AvatarState 
     intelligence: b.intelligence + g.intelligence * (n - 1),
     chance: b.chance + g.chance * (n - 1),
     resistances: { ...origine.resistances },
+    inventaire: {},
   };
 }
 

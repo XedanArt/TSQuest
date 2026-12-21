@@ -6,9 +6,9 @@
  * données pures (pas de rendu, pas de logique de jeu).
  *
  * Modèle Vesper repris ici :
- * - une Origine = un talent signature + un rôle + des Voies (specialisations) ;
- * - les Voies ne sont PAS encore jouables : elles sont déclarées ici pour
- *   documenter le design, et seront activées en P2+ (combat / sorts).
+ * - une Origine = un talent signature + un rôle + des Voies (spécialisations) ;
+ * - les Voies sont JOUABLES depuis P2 étape 5 : le joueur en choisit UNE par
+ *   partie, ce qui filtre les sorts signature disponibles (voir spells.ts).
  *
  * Convention : les stats sont de petits entiers (esprit Dofus), la croissance
  * est linéaire par niveau (simple à équilibrer, documentée dans docs/18).
@@ -23,8 +23,10 @@ export type OrigineId =
   | "sang_dragon"
   | "nyraneide";
 
-/** Une Voie = spécialisationFuture d'une origine (non jouable pour l'instant). */
+/** Une Voie = spécialisation d'une origine (jouable : filtre les sorts). */
 export interface Voie {
+  /** Identifiant stable (snake_case, sert aux sorts et à la sauvegarde). */
+  id: string;
   nom: string;
   role: string;
 }
@@ -99,9 +101,9 @@ export const ORIGINES: readonly OrigineDef[] = [
     croissance: { ...NEUTRE, pv: 8, intelligence: 1 },
     resistances: { feu: 5, eau: 5, terre: 0, air: 5 },
     voies: [
-      { nom: "Pyroclaste", role: "DPS zone (brûlure persistante)" },
-      { nom: "Voltage", role: "DPS DoT (électrocution propagée)" },
-      { nom: "Hydromancien", role: "DPS monocible (précision)" },
+      { id: "pyroclaste", nom: "Pyroclaste", role: "DPS zone (brûlure persistante)" },
+      { id: "voltage", nom: "Voltage", role: "DPS DoT (électrocution propagée)" },
+      { id: "hydromancien", nom: "Hydromancien", role: "DPS monocible (précision)" },
     ],
   },
   {
@@ -115,9 +117,9 @@ export const ORIGINES: readonly OrigineDef[] = [
     croissance: { ...NEUTRE, pv: 9, intelligence: 1 },
     resistances: RES_NEUTRES,
     voies: [
-      { nom: "Bêtes primordiales", role: "DPS invocateur" },
-      { nom: "Esprits liés", role: "Entrave / contrôle de placement" },
-      { nom: "Sculpteur", role: "Soigneur / buff" },
+      { id: "betes_primordiales", nom: "Bêtes primordiales", role: "DPS invocateur" },
+      { id: "esprits_lies", nom: "Esprits liés", role: "Entrave / contrôle de placement" },
+      { id: "sculpteur", nom: "Sculpteur", role: "Soigneur / buff" },
     ],
   },
   {
@@ -131,9 +133,9 @@ export const ORIGINES: readonly OrigineDef[] = [
     croissance: { ...NEUTRE, pv: 12, force: 1 },
     resistances: { feu: 0, eau: 0, terre: 10, air: 0 },
     voies: [
-      { nom: "Gardien", role: "Tank monocible (sacrifice ses PV)" },
-      { nom: "Bastion", role: "Tank zone (buff d'équipe)" },
-      { nom: "Colosse", role: "Tank self (dégâts selon défenses)" },
+      { id: "gardien", nom: "Gardien", role: "Tank monocible (sacrifice ses PV)" },
+      { id: "bastion", nom: "Bastion", role: "Tank zone (buff d'équipe)" },
+      { id: "colosse", nom: "Colosse", role: "Tank self (dégâts selon défenses)" },
     ],
   },
   {
@@ -147,9 +149,9 @@ export const ORIGINES: readonly OrigineDef[] = [
     croissance: { ...NEUTRE, pv: 7, force: 1 },
     resistances: { feu: 5, eau: 0, terre: 5, air: 0 },
     voies: [
-      { nom: "Veines Brisées", role: "Burst (one shot, cooldown élevé)" },
-      { nom: "Veines Carnage", role: "Auto-boost (dégâts croissants)" },
-      { nom: "Veines Roche", role: "Tanky DPS (PV ↔ dégâts)" },
+      { id: "veines_brisees", nom: "Veines Brisées", role: "Burst (one shot, cooldown élevé)" },
+      { id: "veines_carnage", nom: "Veines Carnage", role: "Auto-boost (dégâts croissants)" },
+      { id: "veines_roche", nom: "Veines Roche", role: "Tanky DPS (PV ↔ dégâts)" },
     ],
   },
   {
@@ -163,9 +165,9 @@ export const ORIGINES: readonly OrigineDef[] = [
     croissance: { ...NEUTRE, pv: 8, intelligence: 1 },
     resistances: { feu: 5, eau: 5, terre: 0, air: 0 },
     voies: [
-      { nom: "Hémoglobine", role: "Heal monocible (purifie les debuffs)" },
-      { nom: "Hémototus", role: "Heal moyen + buff zone" },
-      { nom: "Hématomancie", role: "Heal zone + Corrompus de sang" },
+      { id: "hemoglobine", nom: "Hémoglobine", role: "Heal monocible (purifie les debuffs)" },
+      { id: "hemototus", nom: "Hémototus", role: "Heal moyen + buff zone" },
+      { id: "hematomanie", nom: "Hématomancie", role: "Heal zone + Corrompus de sang" },
     ],
   },
   {
@@ -179,8 +181,8 @@ export const ORIGINES: readonly OrigineDef[] = [
     croissance: { ...NEUTRE, pv: 6, agilite: 1 },
     resistances: { feu: 0, eau: 0, terre: 0, air: 5 },
     voies: [
-      { nom: "Tisse-Ombre", role: "Entrave, poison, contrôle" },
-      { nom: "Prédation", role: "Auto-soin, burst mobile" },
+      { id: "tisse_ombre", nom: "Tisse-Ombre", role: "Entrave, poison, contrôle" },
+      { id: "predation", nom: "Prédation", role: "Auto-soin, burst mobile" },
     ],
   },
 ];
@@ -188,6 +190,27 @@ export const ORIGINES: readonly OrigineDef[] = [
 /** Lookup par id (utilisé par la sauvegarde et la création de personnage). */
 export function getOrigine(id: string | undefined): OrigineDef | undefined {
   return ORIGINES.find((o) => o.id === id);
+}
+
+/** Les Voies d'une origine (3 par origine, sauf Nyranéide : 2). */
+export function voiesDeOrigine(origineId: OrigineId): readonly Voie[] {
+  return getOrigine(origineId)?.voies ?? [];
+}
+
+/**
+ * Lookup d'une Voie par son id dans une origine donnée.
+ * Retourne `undefined` si l'id est inconnu ou n'appartient pas à l'origine
+ * (une sauvegarde ancienne ou modifiée doit alors redemander le choix).
+ */
+export function trouverVoie(origineId: OrigineId, voieId: string | undefined): Voie | undefined {
+  if (voieId === undefined) return undefined;
+  return voiesDeOrigine(origineId).find((v) => v.id === voieId);
+}
+
+/** Nom lisible d'une Voie (tooltip UI) ; repli sur l'id brut si inconnu. */
+export function nomDeVoie(origineId: OrigineId, voieId: string | null): string {
+  if (voieId === null) return "—";
+  return trouverVoie(origineId, voieId)?.nom ?? voieId;
 }
 
 /** Comme getOrigine, mais lève une erreur explicite si l'id est inconnu. */

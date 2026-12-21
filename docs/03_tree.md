@@ -9,7 +9,7 @@ TSQuest/
 ├── .gitignore                  node_modules/, dist/
 ├── docs/                       ← cette documentation
 │   ├── README.md               index
-│   ├── 00…20_*.md             la doc (voir 00_overview.md)
+│   ├── 00…22_*.md             la doc (voir 00_overview.md)
 │   └── changelogs/            une date = une session
 └── src/
     ├── main.ts                 bootstrap : Pixi, ticker, ordre des systèmes
@@ -17,9 +17,11 @@ TSQuest/
     │   ├── config.ts           constantes (grille, tuiles, seed, palette)
     │   ├── origines.ts         catalogue des 6 Origines (données pures, lore Vesper)
     │   ├── stats.ts            AvatarState + formules (computeAvatar, dégâts, crit)
-│   ├── spells.ts           catalogue des 18 sorts signature (données pures, lore Vesper)
-│   ├── enemies.ts          bestiaire placeholder + placement des spawns (données pures)
-│   ├── combat.ts           moteur de combat tour par tour 1v1 (logique PURE)
+    │   ├── spells.ts           catalogue des 18 sorts signature (données pures, lore Vesper)
+    │   ├── items.ts            trophées (butin) + recevoirButin (données pures)
+    │   ├── enemies.ts          bestiaire placeholder (xp, butin) + placement des spawns
+    │   ├── progression.ts      XP, xpNeededForLevel, appliquerXpEtButin
+    │   ├── combat.ts           moteur de combat tour par tour 1v1 (logique PURE)
     │   ├── types.ts            GridPos + composants ECS (dont path, avatar)
     │   ├── rng.ts              mulberry32 (déterministe)
     │   ├── map.ts              TileMap, génération, isWalkable
@@ -32,7 +34,8 @@ TSQuest/
     │   ├── keyboard.ts         état clavier (isDown/wasPressed/endFrame)
     │   └── mouse.ts            clic canvas → callback (conversion déléguée)
     ├── ui/
-    │   └── origin_chooser.ts   écran de choix d'origine (DOM, modal one-shot)
+    │   ├── origin_chooser.ts   écran de choix d'origine (DOM, modal one-shot)
+    │   └── voie_chooser.ts     écran de choix de voie (même pattern)
     ├── systems/
     │   ├── movement.ts         progression sur grille : chemin A* puis clavier (gel via blocked())
     │   ├── combat_ui.ts        panneau DOM #combat (boutons sorts, barres PV, log)
@@ -40,7 +43,8 @@ TSQuest/
     │   ├── dialogue.ts         boîte de dialogue DOM (Espace/Entrée/E/Échap)
     │   ├── marker.ts           marqueur de cible pulsant + flash rouge
     │   ├── render.ts           interpolation grid→écran, tri en profondeur
-    │   └── hud.ts              mise à jour DOM conditionnelle
+    │   ├── toasts.ts           notifications éphémères (notifier())
+    │   └── hud.ts              fiche personnage DOM (structure unique, dédup clé)
     └── render/
         ├── iso.ts              projection 2:1, sol, rochers, sprites, screenToGrid
         └── arena.ts            scène Pixi dédiée aux combats (damier 9×9, secousses, dégâts flottants)
@@ -59,4 +63,6 @@ TSQuest/
 | Nouveau PNJ | table dans `src/game/npcs.ts` (données pures) |
 | Nouvel ennemi | table `ENEMIES` dans `src/game/enemies.ts` (données pures) |
 | Nouvelle règle de combat | moteur pur dans `src/game/combat.ts` (jamais dans l'UI) |
+| Nouvel objet / trophée | table `ITEMS` dans `src/game/items.ts` (données pures) |
+| Nouvelle formule de progression | `src/game/progression.ts` (logique pure, testable) |
 | Nouvelle règle de blocage | prédicat `isFree` dans `main.ts` (une seule définition) |

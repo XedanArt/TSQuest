@@ -10,7 +10,7 @@
  */
 import { Application, Container } from "pixi.js";
 import { BG_COLOR, GRID_HEIGHT, GRID_WIDTH, WORLD_SEED } from "./game/config";
-import { getOrigine, requireOrigine, type OrigineId } from "./game/origines";
+import { getOrigine, requireOrigine, trouverVoie, type OrigineId } from "./game/origines";
 import { createTileMap, isWalkable } from "./game/map";
 import { createNpcs, placeNpcs } from "./game/npcs";
 import { createOccupancy } from "./game/occupancy";
@@ -19,6 +19,8 @@ import { createFoeSpawns, type FoeEntity } from "./game/enemies";
 import type { Entity } from "./game/types";
 import { clearSave, loadGame, saveGame } from "./game/save";
 import { computeAvatar } from "./game/stats";
+import { appliquerXpEtButin } from "./game/progression";
+import { nomDeItem } from "./game/items";
 import { createPlayer, createWorld, type GameWorld, type System } from "./game/world";
 import { setupKeyboard, endFrame } from "./input/keyboard";
 import { setupMouse } from "./input/mouse";
@@ -29,8 +31,10 @@ import { setupMarker } from "./systems/marker";
 import { setupMovement } from "./systems/movement";
 import { setupRender } from "./systems/render";
 import { setupClickHandler } from "./systems/interaction";
+import { notifier } from "./systems/toasts";
 import { createArena } from "./render/arena";
 import { chooseOrigine } from "./ui/origin_chooser";
+import { chooseVoie } from "./ui/voie_chooser";
 import {
   buildGround,
   createNpcView,
@@ -65,8 +69,17 @@ async function main(): Promise<void> {
   // affiche le choix d'origine (modal DOM) et on attend la décision.
   // Une sauvegarde P1 (sans champ origine) déclanche aussi le choix.
   const savedOrigine = getOrigine(save?.origine);
-  const origineId: OrigineId =
-    savedOrigine !== undefined ? savedOrigine.id : await chooseOrigine();
+  let origineId: OrigineId;
+  let voieId: string | null = null;
+  if (savedOrigine !== undefined) {
+    origineId = savedOrigine.id;
+    // Voie de la sauvegarde si elle reste valide, sinon on la redemande.
+    voieId = trouverVoie(origineId, save?.voie)?.id ?? null;
+    if (voieId === null) voieId = await chooseVoie(origineId);
+  } else {
+    origineId = await chooseOrigine();
+    voieId = await chooseVoie(origineId);
+  }
 
   const map = createTileMap(seed);
   const world: GameWorld = createWorld();
@@ -75,7 +88,12 @@ async function main(): Promise<void> {
   placeNpcs(map, occupancy, npcs);
 
   const player = createPlayer();
-  player.avatar = computeAvatar(requireOrigine(origineId), 1);
+  // Niveau de la sauvegarde (1 si absent). computeAvatar remet voieId/xp/
+  // inventaire à zéro : on restaure immédiatement ces trois champs.
+  player.avatar = computeAvatar(requireOrigine(origineId), save?.niveau ?? 1);
+  player.avatar.voieId = voieId;
+  player.avatar.xp = save?.xp ?? 0;
+  player.avatar.inventaire = save?.inventaire ?? {};
   world.add(player);
 
   // Reprise de la sauvegarde : position valide (dans la carte, praticable,
@@ -162,6 +180,23 @@ async function main(): Promise<void> {
   const dialogue = setupDialogue(mustPresent<HTMLElement>("dialogue"));
   const marker = setupMarker(player);
 
+  // Persistance complète (position + personnage). Appelé par le système de
+  // sauvegarde ET explicitement après une victoire : la position ne change
+  // pas, mais l'XP et l'inventaire oui.
+  const persister = (): void => {
+    const a = player.avatar;
+    saveGame({
+      seed,
+      x: player.grid.x,
+      z: player.grid.z,
+      origine: a?.origineId,
+      voie: a?.voieId ?? undefined,
+      niveau: a?.niveau,
+      xp: a?.xp,
+      inventaire: a?.inventaire,
+    });
+  };
+
   // Fin de combat : victoire → l'ennemi quitte le monde et libère sa case ;
   // défaite → retour au centre (les PV ennemis sont conservés, limite v1).
   const baseCombatUi = setupCombatUi({
@@ -184,6 +219,23 @@ async function main(): Promise<void> {
         view?.destroy();
         foe.view = undefined;
         occupancy.free(foe.grid.x, foe.grid.z);
+        // Récompenses : XP + butin (mutation en place de l'avatar),
+        // notifications éphémères puis sauvegarde explicite.
+        const a = player.avatar;
+        if (a !== undefined) {
+          const gain = appliquerXpEtButin(
+            a,
+            requireOrigine(a.origineId),
+            foe.foe.def.xp,
+            foe.foe.def.butin,
+          );
+          notifier(`+${foe.foe.def.xp} XP`);
+          for (const [id, qte] of Object.entries(foe.foe.def.butin)) {
+            notifier(`Butin : ${nomDeItem(id)} ×${qte}`);
+          }
+          if (gain.niveauxGagnes > 0) notifier(`Niveau ${gain.nouveauNiveau} atteint !`);
+        }
+        persister();
       } else {
         player.grid = { x: Math.floor(GRID_WIDTH / 2), z: Math.floor(GRID_HEIGHT / 2) };
         player.moveTarget = undefined;
@@ -222,7 +274,7 @@ async function main(): Promise<void> {
     const key = `${player.grid.x},${player.grid.z}`;
     if (key !== lastSavedKey) {
       lastSavedKey = key;
-      saveGame({ seed, x: player.grid.x, z: player.grid.z, origine: player.avatar?.origineId });
+      persister();
     }
   };
 
@@ -237,10 +289,13 @@ async function main(): Promise<void> {
     player.path = undefined;
     dialogue.api.close();
     lastSavedKey = "";
-    // Nouveau choix d'origine : l'avatar est recalculé puis sauvegardé.
-    void chooseOrigine().then((id) => {
+    // Nouveau choix d'Origine PUIS de Voie : l'avatar est recalculé
+    // (niveau 1, XP et inventaire remis à zéro) puis sauvegardé.
+    void chooseOrigine().then(async (id) => {
+      const nouvelleVoie = await chooseVoie(id);
       player.avatar = computeAvatar(requireOrigine(id), 1);
-      saveGame({ seed, x: player.grid.x, z: player.grid.z, origine: id });
+      player.avatar.voieId = nouvelleVoie;
+      persister();
     });
   });
 

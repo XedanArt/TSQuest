@@ -25,7 +25,8 @@
 - [x] Classes et stats (PV, PM, PA, dégâts, résistances) — voir docs/18 + docs/19
 - [x] Sorts signature (18 sorts = 6 origines × voies, données dans `game/spells.ts`) — voir docs/20 ; lançables en combat (depuis l'étape combat)
 - [x] Combat tour par tour 1v1 (initiative 50/50, PA, portée Manhattan, IA gloutonne, bestiaire) — voir docs/21 ; ligne de vue, Voie et multi-combat = évolutions futures
-- [ ] Inventaire et objets (données ECS + UI DOM)
+- [x] Voie (choix au démarrage, filtre les sorts) + XP/progression/butin/inventaire minimal — voir docs/22 ; UI hors combat (fiche personnage, toasts)
+- [ ] Inventaire enrichi (équipements, poids, usure) — la v1 minimaliste (Record<id, quantité>) est en place
 - [ ] Multi-maps : transitions, coordonnées globales ↔ locales
 - [ ] Audio : pas, clics UI, boucle musicale par map (Howler.js ou Web Audio direct)
 

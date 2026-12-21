@@ -2,9 +2,10 @@
  * Bestiaire : définitions des ennemis (données pures uniquement).
  *
  * Ennemis « placeholder » de la tranche verticale P2 : trois monstres
- * simples, sans évolution ni butin (à documenter). Le champ `couleur`
- * suit la même convention que les PNJ : c'est la couleur de la tuile
- * rendue par `createNpcView` (src/render/iso.ts).
+ * simples. Chaque créature donne de l'XP à sa victoire et dépose un trophée
+ * (butin minimal : 1 objet signature, voir src/game/items.ts). Le champ
+ * `couleur` suit la même convention que les PNJ : c'est la couleur de la
+ * tuile rendue par `createNpcView` (src/render/iso.ts).
  *
  * Règle « données seules » : la logique de combat vit dans
  * src/game/combat.ts, l'affichage dans src/systems/combat_ui.ts.
@@ -37,6 +38,10 @@ export interface EnemyDef {
   agilite: number;
   resistances: Resistances;
   attaque: EnemyAttaque;
+  /** XP accordé à la victoire du joueur ( progression : src/game/progression.ts ). */
+  xp: number;
+  /** Butin de victoire : id d'objet → quantité déposée (src/game/items.ts). */
+  butin: Record<string, number>;
 }
 
 /** Composant « ennemi » : données statiques + PV courants. */
@@ -68,6 +73,8 @@ export const ENEMIES: readonly EnemyDef[] = [
       porteeMax: 1,
       coutPA: 3,
     },
+    xp: 20,
+    butin: { croc_de_rongeur: 1 },
   },
   {
     id: "flamme_sauvage",
@@ -87,6 +94,8 @@ export const ENEMIES: readonly EnemyDef[] = [
       porteeMax: 1,
       coutPA: 3,
     },
+    xp: 30,
+    butin: { braise_eternelle: 1 },
   },
   {
     id: "ombre_rampante",
@@ -106,6 +115,8 @@ export const ENEMIES: readonly EnemyDef[] = [
       porteeMax: 1,
       coutPA: 4,
     },
+    xp: 45,
+    butin: { essence_d_ombre: 1 },
   },
 ];
 

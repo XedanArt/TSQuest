@@ -22,6 +22,16 @@ export interface SaveData {
    * reste valide — le joueur choisit son origine au prochain lancement.
    */
   origine?: string;
+  /**
+   * Voie (spécialisation) choisie (P2 étape 5). Optionnel : une sauvegarde
+   * sans ce champ reste valide — le joueur choisit sa voie au prochain lancement.
+   */
+  voie?: string;
+  /** Niveau et XP (P2 étape 5) — absents des sauvegardes P2 initiales. */
+  niveau?: number;
+  xp?: number;
+  /** Butin : id d'objet → quantité (P2 étape 5). */
+  inventaire?: Record<string, number>;
 }
 
 const SAVE_KEY = "tsquest:save:v1";
@@ -51,14 +61,35 @@ export function loadGame(): SaveData | null {
       !Number.isFinite(data.seed) ||
       !Number.isInteger(data.x) ||
       !Number.isInteger(data.z) ||
-      (data.origine !== undefined && typeof data.origine !== "string")
+      (data.origine !== undefined && typeof data.origine !== "string") ||
+      (data.voie !== undefined && typeof data.voie !== "string") ||
+      (data.niveau !== undefined && (!Number.isInteger(data.niveau) || data.niveau < 1)) ||
+      (data.xp !== undefined && (!Number.isInteger(data.xp) || data.xp < 0)) ||
+      (data.inventaire !== undefined && !inventaireValide(data.inventaire))
     ) {
       return null;
     }
-    return { seed: data.seed, x: data.x, z: data.z, origine: data.origine };
+    return {
+      seed: data.seed,
+      x: data.x,
+      z: data.z,
+      origine: data.origine,
+      voie: data.voie,
+      niveau: data.niveau,
+      xp: data.xp,
+      inventaire: data.inventaire,
+    };
   } catch {
     return null;
   }
+}
+
+/** Validation d'un inventaire : objet dont toutes les valeurs sont des entiers ≥ 0. */
+function inventaireValide(inv: unknown): boolean {
+  if (typeof inv !== "object" || inv === null || Array.isArray(inv)) return false;
+  return Object.values(inv as Record<string, unknown>).every(
+    (q) => typeof q === "number" && Number.isInteger(q) && q >= 0,
+  );
 }
 
 /** Efface la sauvegarde (bouton « Nouvelle partie »). */

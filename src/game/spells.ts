@@ -6,10 +6,9 @@
  * traduction TECHNIQUE : données pures, aucune logique de jeu.
  *
  * Modèle Vesper : chaque Origine possède un « talent signature », décliné en
- * un sort par Voie (spécialisation). Les Voies ne sont PAS encore jouables :
- * la table complète est donc définie dès maintenant, et le champ `voie`
- * indique à quelle spécialisation appartient chaque sort. Le jour où le choix
- * de Voie arrive (P2 combat), on filtrera simplement avec `sortsDeVoie()`.
+ * un sort par Voie (spécialisation). Le champ `voie` porte l'ID snake_case de
+ * la Voie (voir origines.ts) ; le joueur n'a qu'UNE Voie par partie, si bien
+ * que `sortsDeJoueur()` (Origine + Voie) donne exactement un sort signature.
  *
  * Convention Dofus : `coutPA` est payé au lancement (le moteur de combat, à
  * venir, gèlera la règle exacte). `porteeMin`/`porteeMax` sont en CASES.
@@ -43,7 +42,7 @@ export interface Sort {
   /** Effet court (lore Vesper) — affiché tel quel dans l'UI. */
   effet: string;
   origineId: OrigineId;
-  /** Voie (spécialisation) dont dépend ce sort ; `null` = commun. */
+  /** ID snake_case de la Voie (spécialisation) dont dépend ce sort. */
   voie: string | null;
 }
 
@@ -59,7 +58,7 @@ export const SORTS: readonly Sort[] = [
     nom: "Nova Pyrique",
     coutPA: 5, porteeMin: 0, porteeMax: 2, zone: 1,
     effet: "Explosion élémentaire : lourds dégâts de zone + Brûlure persistante au sol.",
-    origineId: "catalyzer", voie: "Pyroclaste",
+    origineId: "catalyzer", voie: "pyroclaste",
   },
   {
     id: "arc_fulgurant",
@@ -67,7 +66,7 @@ export const SORTS: readonly Sort[] = [
     nom: "Arc Fulgurant",
     coutPA: 4, porteeMin: 1, porteeMax: 3, zone: 0,
     effet: "Éclair transperçant : dégâts + Électrocution, se propage à 2 ennemis proches.",
-    origineId: "catalyzer", voie: "Voltage",
+    origineId: "catalyzer", voie: "voltage",
   },
   {
     id: "lance_aqueuse",
@@ -75,7 +74,7 @@ export const SORTS: readonly Sort[] = [
     nom: "Lance Aqueuse",
     coutPA: 3, porteeMin: 1, porteeMax: 4, zone: 0,
     effet: "Eau comprimée : dégâts, critique garanti si la cible est isolée.",
-    origineId: "catalyzer", voie: "Hydromancien",
+    origineId: "catalyzer", voie: "hydromancien",
   },
 
   // ── Dorvaal — Symbiose ────────────────────────────────────────────
@@ -85,7 +84,7 @@ export const SORTS: readonly Sort[] = [
     nom: "Hurlement Alpha",
     coutPA: 4, porteeMin: 0, porteeMax: 0, zone: 2,
     effet: "Frénésie : bonus massif de dégâts aux créatures, attaque immédiate.",
-    origineId: "dorvaal", voie: "Bêtes primordiales",
+    origineId: "dorvaal", voie: "betes_primordiales",
   },
   {
     id: "chaines_etherees",
@@ -93,7 +92,7 @@ export const SORTS: readonly Sort[] = [
     nom: "Chaînes Éthérées",
     coutPA: 4, porteeMin: 1, porteeMax: 3, zone: 0,
     effet: "Immobilise une cible et réduit ses PM à 0 pendant 1 tour.",
-    origineId: "dorvaal", voie: "Esprits liés",
+    origineId: "dorvaal", voie: "esprits_lies",
   },
   {
     id: "sanctuaire_de_pierre",
@@ -101,7 +100,7 @@ export const SORTS: readonly Sort[] = [
     nom: "Sanctuaire de Pierre",
     coutPA: 5, porteeMin: 0, porteeMax: 2, zone: 1,
     effet: "Invoque une statue : zone de soin continu + bouclier autour d'elle.",
-    origineId: "dorvaal", voie: "Sculpteur",
+    origineId: "dorvaal", voie: "sculpteur",
   },
 
   // ── Demino — Abnégation ───────────────────────────────────────────
@@ -111,7 +110,7 @@ export const SORTS: readonly Sort[] = [
     nom: "Pacte de Chair",
     coutPA: 3, porteeMin: 0, porteeMax: 4, zone: 0,
     effet: "Transfère 50 % des dégâts subis par un allié vers le Demino (2 tours).",
-    origineId: "demino", voie: "Gardien",
+    origineId: "demino", voie: "gardien",
   },
   {
     id: "mur_de_bataille",
@@ -119,7 +118,7 @@ export const SORTS: readonly Sort[] = [
     nom: "Mur de Bataille",
     coutPA: 4, porteeMin: 0, porteeMax: 2, zone: 1,
     effet: "Zone protectrice : réduit les dégâts de tous les alliés à l'intérieur.",
-    origineId: "demino", voie: "Bastion",
+    origineId: "demino", voie: "bastion",
   },
   {
     id: "peau_de_roche",
@@ -127,7 +126,7 @@ export const SORTS: readonly Sort[] = [
     nom: "Peau de Roche",
     coutPA: 3, porteeMin: 0, porteeMax: 0, zone: 0,
     effet: "Armure massive + renvoi d'une partie des dégâts subis.",
-    origineId: "demino", voie: "Colosse",
+    origineId: "demino", voie: "colosse",
   },
 
   // ── Tyran — Trempe ────────────────────────────────────────────────
@@ -137,7 +136,7 @@ export const SORTS: readonly Sort[] = [
     nom: "Exécution",
     coutPA: 6, porteeMin: 0, porteeMax: 1, zone: 0,
     effet: "Libère toute la Trempe accumulée : attaque capable de one-shot.",
-    origineId: "tyran", voie: "Veines Brisées",
+    origineId: "tyran", voie: "veines_brisees",
   },
   {
     id: "carnage_croissant",
@@ -145,7 +144,7 @@ export const SORTS: readonly Sort[] = [
     nom: "Carnage Croissant",
     coutPA: 2, porteeMin: 0, porteeMax: 1, zone: 0,
     effet: "Dégâts de base augmentés à chaque attaque, cumulable jusqu'à un seuil.",
-    origineId: "tyran", voie: "Veines Carnage",
+    origineId: "tyran", voie: "veines_carnage",
   },
   {
     id: "roches_vitales",
@@ -153,7 +152,7 @@ export const SORTS: readonly Sort[] = [
     nom: "Roches Vitales",
     coutPA: 3, porteeMin: 0, porteeMax: 1, zone: 0,
     effet: "Chaque attaque rend des PV et augmente les résistances du Tyran.",
-    origineId: "tyran", voie: "Veines Roche",
+    origineId: "tyran", voie: "veines_roche",
   },
 
   // ── Sang Dragon — Sang Vicié ──────────────────────────────────────
@@ -163,7 +162,7 @@ export const SORTS: readonly Sort[] = [
     nom: "Transfusion",
     coutPA: 4, porteeMin: 0, porteeMax: 4, zone: 0,
     effet: "Soin massif monocible + purge de tous les malus de la cible.",
-    origineId: "sang_dragon", voie: "Hémoglobine",
+    origineId: "sang_dragon", voie: "hemoglobine",
   },
   {
     id: "benediction_draconique",
@@ -171,7 +170,7 @@ export const SORTS: readonly Sort[] = [
     nom: "Bénédiction Draconique",
     coutPA: 5, porteeMin: 0, porteeMax: 0, zone: 2,
     effet: "Buff de zone : augmente les dégâts et les soins des alliés.",
-    origineId: "sang_dragon", voie: "Hémototus",
+    origineId: "sang_dragon", voie: "hemototus",
   },
   {
     id: "corrompus_de_sang",
@@ -179,7 +178,7 @@ export const SORTS: readonly Sort[] = [
     nom: "Corrompus de Sang",
     coutPA: 5, porteeMin: 1, porteeMax: 3, zone: 1,
     effet: "Invoque des entités de sang qui explosent en poison de zone.",
-    origineId: "sang_dragon", voie: "Hématomancie",
+    origineId: "sang_dragon", voie: "hematomanie",
   },
 
   // ── Nyranéide — Métarachnyde ──────────────────────────────────────
@@ -189,7 +188,7 @@ export const SORTS: readonly Sort[] = [
     nom: "Toile Funeste",
     coutPA: 4, porteeMin: 0, porteeMax: 2, zone: 1,
     effet: "Grande toile : immobilise, ralentit et applique un poison léger.",
-    origineId: "nyraneide", voie: "Tisse-Ombre",
+    origineId: "nyraneide", voie: "tisse_ombre",
   },
   {
     id: "morsure_du_neant",
@@ -197,7 +196,7 @@ export const SORTS: readonly Sort[] = [
     nom: "Morsure du Néant",
     coutPA: 4, porteeMin: 0, porteeMax: 3, zone: 0,
     effet: "Bond burst en forme hybride + auto-soin sur % des dégâts infligés.",
-    origineId: "nyraneide", voie: "Prédation",
+    origineId: "nyraneide", voie: "predation",
   },
 ];
 
@@ -212,9 +211,18 @@ export function getSort(id: string): Sort | undefined {
 }
 
 /**
- * Sorts d'une Origine pour une Voie donnée. Les Voies n'étant pas encore
- * jouables, cette fonction servira quand le choix de spécialisation arrivera.
+ * Sorts d'une Origine pour une Voie donnée (filtrage par id snake_case).
  */
 export function sortsDeVoie(origineId: OrigineId, voie: string): readonly Sort[] {
   return SORTS.filter((s) => s.origineId === origineId && s.voie === voie);
+}
+
+/**
+ * Sorts réellement utilisables par le joueur : ceux de son Origine ET de sa
+ * Voie. Tant qu'aucune Voie n'est choisie (`voieId === null`, cas d'une
+ * sauvegarde P2 antérieure), on retombe sur tous les sorts de l'Origine.
+ */
+export function sortsDeJoueur(origineId: OrigineId, voieId: string | null): readonly Sort[] {
+  if (voieId === null) return sortsDeOrigine(origineId);
+  return sortsDeVoie(origineId, voieId);
 }

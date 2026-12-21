@@ -17,7 +17,8 @@
 import { FRAPPE, startCombat, type CombatResult, type CombatSession } from "../game/combat";
 import type { FoeEntity } from "../game/enemies";
 import { mulberry32 } from "../game/rng";
-import { sortsDeOrigine } from "../game/spells";
+import { nomDeVoie } from "../game/origines";
+import { sortsDeJoueur } from "../game/spells";
 import type { IsFree } from "../game/pathfinding";
 import type { Sort } from "../game/spells";
 import type { PlayerEntity } from "../game/world";
@@ -189,7 +190,10 @@ export function setupCombatUi(deps: CombatUiDeps): CombatUi {
         ? `portée ${sort.porteeMin}`
         : `portée ${sort.porteeMin}–${sort.porteeMax}`;
     const zone = sort.zone > 0 ? ` · zone ${sort.zone}` : "";
-    const voie = sort.voie !== null ? ` · Voie : ${sort.voie}` : "";
+    const voie =
+      sort.voie !== null
+        ? ` · Voie : ${nomDeVoie(player.avatar!.origineId, sort.voie)}`
+        : "";
     return `${sort.effet} — ${sort.coutPA} PA · ${portee}${zone}${voie}`;
   }
 
@@ -225,7 +229,7 @@ export function setupCombatUi(deps: CombatUiDeps): CombatUi {
     // Boutons des sorts de l'Origine du joueur (accent par élément via CSS).
     boutons.textContent = "";
     boutonsSorts = [];
-    for (const sort of sortsDeOrigine(player.avatar!.origineId)) {
+    for (const sort of sortsDeJoueur(player.avatar!.origineId, player.avatar!.voieId)) {
       const b = document.createElement("button");
       b.className = "combat-btn";
       b.dataset.element = sort.element;
