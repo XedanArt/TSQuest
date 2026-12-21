@@ -21,10 +21,14 @@ interface Sort {
   porteeMax: number;   // en cases
   zone: number;        // 0 = cible unique, 1+ = rayon en cases
   effet: string;       // description courte (lore Vesper), affichée telle quelle
+  puissance: number;    // puissance du sort (0 = sort de soutien, désactivé en v1) — utilisé par le moteur de combat (docs/21)
+  element: ElementId;  // élément du sort (détermine la résistance de la cible) — utilisé par le moteur de combat (docs/21)
   origineId: OrigineId;
   voie: string | null; // spécialisation dont dépend le sort
 }
 ```
+
+> **Note combat (P2)** : les champs `puissance` et `element` alimentent `computeSpellDamage` via le moteur de combat (docs/21_combat.md). En v1, les sorts de soutien (`puissance === 0`) sont désactivés (bouton grisé + log explicite) ; les zones sont décoratives en 1v1.
 
 Accès : `SORTS` (table complète), `sortsDeOrigine(id)`, `getSort(id)`, `sortsDeVoie(origineId, voie)`.
 

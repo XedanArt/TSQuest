@@ -20,6 +20,16 @@
 - **Clic sur un PNJ distant** : le joueur chemine vers la case libre la plus proche du PNJ.
 - Avancement : clic n'importe où sur le canvas, Espace, Entrée ou E. Échap ferme.
 
+## Combat (P2, docs/21)
+
+- **Clic sur un ennemi adjacent** (distance Manhattan = 1) : le panneau de combat DOM s'ouvre, le mouvement est gelé tant qu'il est visible.
+- **Boutons sorts** : un par sort de l'Origine du joueur, grisé si PA insuffisants ou cible hors portée (distance de Manhattan).
+- **Frappe** : toujours disponible (1 PA, portée 0-1, neutre).
+- **Fin du tour** : phase ennemie (pas glouton + attaque), puis le joueur retrouve ses PA.
+- **Initiative 50/50** (rng seedée) : si l'ennemi la gagne, il joue avant le joueur.
+- **Victoire** : l'ennemi disparaît et sa case est libérée ; **défaite** : le joueur est remis à PV max. Bouton « Continuer » pour fermer le panneau.
+- Les ennemis vivants **occupent leur case** : ils bloquent le passage comme les PNJ.
+
 ## Clavier (confort)
 
 - **ZQSD / WASD / flèches** : un appui = un pas vers l'une des 4 directions iso (↖ ↗ ↙ ↘).
@@ -44,5 +54,5 @@
 |---|---|---|
 | Clic-déplacer + pathfinding A* | P1 ✅ | — |
 | Dialogue NPC | P1 ✅ | — |
-| Combat tour par tour | P2 | Stats, initiative, portée/ligne de vue |
+| Combat tour par tour 1v1 | P2 ✅ (docs/21) | Ligne de vue, Voie, multi-combat = futurs |
 | Multi-maps + transitions | P2 | Registre de maps |

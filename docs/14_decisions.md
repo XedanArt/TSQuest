@@ -44,3 +44,9 @@ Format léger : contexte → décision → conséquences. Numérotées, on n'eff
 - **Contexte** : le contrôle actuel est clavier (ZQSD/WASD/flèches) ; Dofus se joue intégralement à la souris.
 - **Décision** : le clic devient le mode de déplacement principal : clic → conversion écran→grille → A* sur la grille → le joueur suit le chemin case par case. Le clavier est conservé en confort/secondaire (utile pour le dev et les tests), sans conflit : un clic en cours de marche remplace simplement la destination.
 - **Conséquences** : l'input souris rejoint l'input clavier comme source d'intention de déplacement ; la logique « un pas à la fois » (movement.ts) reste unique — peu importe la source, le système de mouvement est identique ; le pathfinding A* devient la pièce maîtresse de la P1.
+
+## ADR-008 — Combat tour par tour 1v1 : moteur pur + UI DOM (P2)
+
+- **Contexte** : il faut un premier système de combat. Risques : mélanger logique et affichage, ou passer par le monde Pixi pour les animations de duel.
+- **Décision** : trois couches strictement séparées — bestiaire en données pures (`enemies.ts`), moteur de combat **pur** (`combat.ts` : aucune référence au DOM ni à Pixi, il retourne des `string[]` de log et modifie les entités réelles), UI DOM (`combat_ui.ts` : panneau HTML/CSS comme le reste de l'UI, ADR-005). Le mouvement est gelé pendant le combat via le prédicat `blocked()` passé à `setupMovement`.
+- **Conséquences** : le moteur est testable sans navigateur ; l'équilibrage se fait dans les données ; l'UI reste du DOM simple (pas de framework) ; limite assumée : pas de multi-combat ni d'animations monde pendant la phase ennemie.

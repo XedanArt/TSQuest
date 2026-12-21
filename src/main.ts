@@ -14,11 +14,14 @@ import { getOrigine, requireOrigine, type OrigineId } from "./game/origines";
 import { createTileMap, isWalkable } from "./game/map";
 import { createNpcs, placeNpcs } from "./game/npcs";
 import { createOccupancy } from "./game/occupancy";
+import { mulberry32 } from "./game/rng";
+import { createFoeSpawns, type FoeEntity } from "./game/enemies";
 import { clearSave, loadGame, saveGame } from "./game/save";
 import { computeAvatar } from "./game/stats";
 import { createPlayer, createWorld, type GameWorld, type System } from "./game/world";
 import { setupKeyboard, endFrame } from "./input/keyboard";
 import { setupMouse } from "./input/mouse";
+import { setupCombatUi } from "./systems/combat_ui";
 import { setupDialogue } from "./systems/dialogue";
 import { setupHud } from "./systems/hud";
 import { setupMarker } from "./systems/marker";
@@ -109,6 +112,24 @@ async function main(): Promise<void> {
     world.add({ grid: { x: npc.x, z: npc.z }, view: { object: view } });
   }
 
+  // Ennemis (P2) : spawns déterministes autour du centre (rng seedé dédié).
+  // Même convention que les PNJ : une vue tuile par créature, occupée en
+  // grille tant qu'elle est vivante (occupancy.free libère la case à sa mort).
+  const foes: FoeEntity[] = createFoeSpawns(
+    map,
+    occupancy,
+    isFree,
+    Math.floor(GRID_WIDTH / 2),
+    Math.floor(GRID_HEIGHT / 2),
+    mulberry32((seed ^ 0x51ed) >>> 0),
+  );
+  for (const foe of foes) {
+    const view = createNpcView(foe.foe.def.couleur);
+    scene.addChild(view);
+    foe.view = { object: view }; // pont logique → rendu (même convention que les PNJ)
+    world.add({ grid: foe.grid, view: { object: view }, foe: { def: foe.foe.def, pv: foe.foe.def.pvMax } });
+  }
+
   app.stage.addChild(scene);
 
   // 4. Centrage de la carte : le centre de la grille est au centre de l'écran.
@@ -125,17 +146,42 @@ async function main(): Promise<void> {
     return screenToGrid(clientX - rect.left - scene.position.x, clientY - rect.top - scene.position.y);
   };
 
-  // 6. Systèmes d'interface : dialogue (DOM), marqueurs (Pixi).
+  // 6. Systèmes d'interface : dialogue (DOM), marqueurs (Pixi), combat (DOM).
   const dialogue = setupDialogue(mustPresent<HTMLElement>("dialogue"));
   const marker = setupMarker(player);
+
+  // Fin de combat : victoire → l'ennemi quitte le monde et libère sa case ;
+  // défaite → retour au centre (les PV ennemis sont conservés, limite v1).
+  const combatUi = setupCombatUi({
+    panel: mustPresent<HTMLElement>("combat"),
+    player,
+    isFree,
+    onEnd: (result, foe) => {
+      if (result === "victoire") {
+        const idx = foes.indexOf(foe);
+        if (idx !== -1) foes.splice(idx, 1);
+        const view = foe.view?.object as { destroy(): void } | undefined;
+        view?.destroy();
+        occupancy.free(foe.grid.x, foe.grid.z);
+      } else {
+        player.grid = { x: Math.floor(GRID_WIDTH / 2), z: Math.floor(GRID_HEIGHT / 2) };
+        player.moveTarget = undefined;
+        player.moveProgress = undefined;
+        player.path = undefined;
+      }
+    },
+  });
+
   const onGridClick = setupClickHandler({
     map,
     occupancy,
     player,
     npcs,
+    foes,
     isFree,
     dialogue: dialogue.api,
     marker: marker.api,
+    combat: combatUi,
   });
   setupMouse(app.canvas, toGrid, onGridClick);
 
@@ -170,7 +216,7 @@ async function main(): Promise<void> {
   // 9. Boucle de jeu : systèmes exécutés dans l'ordre.
   setupKeyboard();
   const systems: System[] = [
-    setupMovement(player, isFree), // logique de déplacement (données pures)
+    setupMovement(player, isFree, () => combatUi.isActive()), // logique de déplacement (données pures)
     marker.system,                  // surbrillance cible + flash rouge
     setupRender(),                  // synchronise les vues Pixi avec les données
     setupHud(player, mustPresent<HTMLElement>("hud")),

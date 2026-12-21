@@ -163,6 +163,88 @@
         border-top: 1px solid rgba(255, 255, 255, 0.1);
         padding-top: 6px;
       }
+      /* Panneau de combat (P2) : haut-droite, piloté par combat_ui.ts.
+         display:none par défaut ; la classe .visible l'affiche pendant un combat. */
+      #combat {
+        display: none;
+        position: fixed;
+        top: 60px;
+        right: 12px;
+        width: 300px;
+        color: #e8e8f0;
+        font: 13px/1.5 "Consolas", "Menlo", monospace;
+        background: rgba(10, 12, 30, 0.9);
+        border: 1px solid rgba(255, 255, 255, 0.2);
+        border-radius: 10px;
+        padding: 12px 14px;
+        box-sizing: border-box;
+        z-index: 8;
+      }
+      #combat.visible {
+        display: block;
+      }
+      #combat .combat-title {
+        font-size: 16px;
+        font-weight: bold;
+        color: #ff9a9a;
+        margin-bottom: 8px;
+      }
+      #combat .combat-pv {
+        margin-top: 2px;
+        margin-bottom: 2px;
+      }
+      #combat .combat-pa {
+        color: #9ad0ff;
+        margin-bottom: 8px;
+      }
+      #combat .combat-bar {
+        height: 10px;
+        background: rgba(255, 255, 255, 0.08);
+        border-radius: 5px;
+        overflow: hidden;
+        margin: 2px 0 6px;
+      }
+      #combat .combat-bar-fill {
+        height: 100%;
+        background: #7cfc8a;
+        transition: width 0.2s ease;
+      }
+      #combat .combat-bar-fill-foe {
+        background: #ff7a7a;
+      }
+      #combat .combat-buttons {
+        display: flex;
+        flex-wrap: wrap;
+        gap: 6px;
+        margin-bottom: 8px;
+      }
+      #combat .combat-btn {
+        color: #e8e8f0;
+        font: 12px/1 "Consolas", "Menlo", monospace;
+        background: rgba(28, 34, 64, 0.95);
+        border: 1px solid rgba(255, 255, 255, 0.18);
+        border-radius: 6px;
+        padding: 6px 8px;
+        cursor: pointer;
+      }
+      #combat .combat-btn:hover:not(:disabled) {
+        border-color: #7cfc8a;
+      }
+      #combat .combat-btn:disabled {
+        opacity: 0.4;
+        cursor: default;
+      }
+      #combat .combat-btn-fin {
+        color: #ffd479;
+      }
+      #combat .combat-log {
+        max-height: 140px;
+        overflow-y: auto;
+        border-top: 1px solid rgba(255, 255, 255, 0.1);
+        padding-top: 6px;
+        color: #c9cde6;
+        font-size: 12px;
+      }
       /* Bandeau d'erreur JS : visible à l'écran même sans console
          développeur (utile dans l'aperçu intégré). */
       #fatal {
@@ -205,9 +287,10 @@
     <div id="app"></div>
     <div id="hud"></div>
     <div id="dialogue"></div>
+    <div id="combat"></div>
     <button id="new-game">Nouvelle partie</button>
     <div id="hint">
-      Clic : se déplacer ou parler à un PNJ · ZQSD/WASD/flèches : déplacement confort · Espace/Entrée/E : avance le dialogue · Échap : ferme
+      Clic : se déplacer, parler à un PNJ ou engager un ennemi adjacent en combat · ZQSD/WASD/flèches : déplacement confort · Espace/Entrée/E : avance le dialogue · Échap : ferme
     </div>
     <script type="module" src="/src/main.ts"></script>
   </body>

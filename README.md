@@ -60,4 +60,5 @@ Le principe ECS : chaque système est une fonction `(world, dt) => void`, exécu
 - [docs/17_onboarding.md](docs/17_onboarding.md) — guide pédagogique débutant/junior, couche par couche
 - [docs/13_roadmap.md](docs/13_roadmap.md) — roadmap P0 → P3
 - [docs/14_decisions.md](docs/14_decisions.md) — décisions d'architecture (ADR)
+- [docs/21_combat.md](docs/21_combat.md) — combat tour par tour 1v1 (moteur, règles, UI)
 - [docs/changelogs/](docs/changelogs/) — journal des sessions

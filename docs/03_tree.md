@@ -18,6 +18,8 @@ TSQuest/
     │   ├── origines.ts         catalogue des 6 Origines (données pures, lore Vesper)
     │   ├── stats.ts            AvatarState + formules (computeAvatar, dégâts, crit)
 │   ├── spells.ts           catalogue des 18 sorts signature (données pures, lore Vesper)
+│   ├── enemies.ts          bestiaire placeholder + placement des spawns (données pures)
+│   ├── combat.ts           moteur de combat tour par tour 1v1 (logique PURE)
     │   ├── types.ts            GridPos + composants ECS (dont path, avatar)
     │   ├── rng.ts              mulberry32 (déterministe)
     │   ├── map.ts              TileMap, génération, isWalkable
@@ -32,7 +34,8 @@ TSQuest/
     ├── ui/
     │   └── origin_chooser.ts   écran de choix d'origine (DOM, modal one-shot)
     ├── systems/
-    │   ├── movement.ts         progression sur grille : chemin A* puis clavier
+    │   ├── movement.ts         progression sur grille : chemin A* puis clavier (gel via blocked())
+    │   ├── combat_ui.ts        panneau DOM #combat (boutons sorts, barres PV, log)
     │   ├── interaction.ts      router des clics : dialogue / PNJ / déplacement
     │   ├── dialogue.ts         boîte de dialogue DOM (Espace/Entrée/E/Échap)
     │   ├── marker.ts           marqueur de cible pulsant + flash rouge
@@ -53,4 +56,6 @@ TSQuest/
 | Rendu (sprites, camera) | `src/render/iso.ts`, `src/systems/render.ts` |
 | UI (dialogues, inventaire) | `index.html` + nouveau système HUD |
 | Nouveau PNJ | table dans `src/game/npcs.ts` (données pures) |
+| Nouvel ennemi | table `ENEMIES` dans `src/game/enemies.ts` (données pures) |
+| Nouvelle règle de combat | moteur pur dans `src/game/combat.ts` (jamais dans l'UI) |
 | Nouvelle règle de blocage | prédicat `isFree` dans `main.ts` (une seule définition) |

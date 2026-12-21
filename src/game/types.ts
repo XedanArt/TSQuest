@@ -6,6 +6,7 @@
  * - les composants sont des données pures (pas de méthodes, pas de rendu) ;
  * - les systèmes (src/systems) lisent et écrivent ces données à chaque frame.
  */
+import type { EnemyDef } from "./enemies";
 import type { AvatarState } from "./stats";
 
 /** Position sur la grille. Coordonnées logiques : pas de flottants ici. */
@@ -35,6 +36,11 @@ export interface Components {
    * Données pures calculées depuis l'Origine (voir src/game/stats.ts).
    */
   avatar?: AvatarState;
+  /**
+   * État d'un ennemi (P2 combat) : présent uniquement sur les entités foe.
+   * `def` = données statiques du bestiaire ; `pv` = points de vie courants.
+   */
+  foe?: { def: EnemyDef; pv: number };
 }
 
 /** Une entité du jeu est simplement un objet « Components ». */

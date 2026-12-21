@@ -34,6 +34,7 @@ Documentation du projet **TSQuest** (RPG type Dofus-like, TypeScript sans moteur
 | 18 | [18_stats_classes.md](18_stats_classes.md) | Stats, AvatarState, formules, sauvegarde |
 | 19 | [19_origines.md](19_origines.md) | Catalogue des Origines (lore Vesper → code) |
 | 20 | [20_sorts.md](20_sorts.md) | Sorts signature (talents d'Origine, lore Vesper → code) |
+| 21 | [21_combat.md](21_combat.md) | Combat tour par tour 1v1 (moteur pur, bestiaire, UI) |
 
 ## Convention de maintenance (à respecter à chaque session)
 

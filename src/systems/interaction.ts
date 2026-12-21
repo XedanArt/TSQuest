@@ -3,13 +3,17 @@
  *
  * Un seul point d'entrée (`onGridClick`) qui arbitre, dans cet ordre :
  * 1. dialogue ouvert  → le clic avance/ferme le dialogue ;
+ * 1bis. combat actif  → le clic est ignoré (le panneau DOM prend la main) ;
  * 2. case d'un PNJ    → adjacent ? parler : cheminer vers une case voisine ;
+ * 2bis. case d'un ennemi → adjacent ? combat : cheminer vers une case voisine ;
  * 3. case hors carte / bloquée / occupée → flash rouge (blocage propre) ;
  * 4. case libre        → A* puis remplissage du composant `path`.
  *
  * La logique « un pas à la fois » reste dans movement.ts : le clic ne fait
  * qu'écrire le chemin, jamais ne déplace le joueur directement (ADR-007).
  */
+import type { CombatUi } from "./combat_ui";
+import type { FoeEntity } from "../game/enemies";
 import type { NpcDef } from "../game/npcs";
 import type { IsFree } from "../game/pathfinding";
 import { findPath } from "../game/pathfinding";
@@ -25,9 +29,11 @@ export interface InteractionDeps {
   occupancy: Occupancy;
   player: PlayerEntity;
   npcs: NpcDef[];
+  foes: FoeEntity[];
   isFree: IsFree;
   dialogue: DialogueApi;
   marker: MarkerApi;
+  combat: CombatUi;
 }
 
 const manhattan = (ax: number, az: number, bx: number, bz: number): number =>
@@ -42,7 +48,7 @@ const NEIGHBORS: readonly { x: number; z: number }[] = [
 ];
 
 export function setupClickHandler(deps: InteractionDeps): (g: GridPos) => void {
-  const { map, player, npcs, isFree, dialogue, marker } = deps;
+  const { map, player, npcs, foes, isFree, dialogue, marker, combat } = deps;
 
   return (g: GridPos): void => {
     // 1. Dialogue ouvert : le clic avance le texte (prioritaire absolue).
@@ -50,6 +56,10 @@ export function setupClickHandler(deps: InteractionDeps): (g: GridPos) => void {
       dialogue.advance();
       return;
     }
+
+    // 1bis. Combat en cours : le panneau DOM pilote tout, le clic
+    //        sur le monde est ignoré (mouvement gelé par movement.ts).
+    if (combat.isActive()) return;
 
     // 2. Clic sur la case d'un PNJ.
     const npc = npcs.find((n) => n.x === g.x && n.z === g.z);
@@ -60,6 +70,24 @@ export function setupClickHandler(deps: InteractionDeps): (g: GridPos) => void {
       }
       // Pas adjacent : cheminer vers la case voisine libre la plus proche.
       const target = nearestFreeNeighbor(npc, isFree, player.grid);
+      const path = target !== null ? findPath(map, isFree, player.grid, target) : null;
+      if (path !== null) {
+        player.path = path;
+      } else {
+        marker.flash(g.x, g.z);
+      }
+      return;
+    }
+
+    // 2bis. Clic sur la case d'un ennemi : adjacent → combat ;
+    //        sinon cheminement vers la case voisine libre la plus proche.
+    const foe = foes.find((f) => f.grid.x === g.x && f.grid.z === g.z);
+    if (foe !== undefined) {
+      if (manhattan(player.grid.x, player.grid.z, foe.grid.x, foe.grid.z) === 1) {
+        combat.start(foe); // adjacent : on engage le combat
+        return;
+      }
+      const target = nearestFreeNeighbor(foe.grid, isFree, player.grid);
       const path = target !== null ? findPath(map, isFree, player.grid, target) : null;
       if (path !== null) {
         player.path = path;

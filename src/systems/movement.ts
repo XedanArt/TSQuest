@@ -51,9 +51,19 @@ function readDirection(): { x: number; z: number } | undefined {
 export function setupMovement(
   player: PlayerEntity,
   isFree: IsFree,
+  blocked?: () => boolean,
 ): System {
   return (world, dt) => {
     void world; // réservé aux futurs systèmes (collisions entre entités, etc.)
+
+    // 0. Interface modale active (combat, etc.) : on gèle tout mouvement
+    //    et on vide l'état de déplacement pour éviter toute course.
+    if (blocked !== undefined && blocked()) {
+      player.moveTarget = undefined;
+      player.moveProgress = undefined;
+      player.path = undefined;
+      return;
+    }
 
     // 1. Progression de l'animation de pas en cours.
     if (player.moveTarget !== undefined && player.moveProgress !== undefined) {

@@ -66,6 +66,12 @@ export interface Resistances {
   air: number;
 }
 
+/**
+ * Élément d'un sort ou d'une attaque (P2 combat).
+ * « neutre » = aucun élément : la résistance de la cible n'entre pas en compte.
+ */
+export type ElementId = keyof Resistances | "neutre";
+
 /** Stats neutres de repli (origines sans définition). */
 const NEUTRE: OrigineStats = {
   pv: 90, pm: 3, pa: 3,

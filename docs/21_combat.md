@@ -1,0 +1,141 @@
+# 21 — Combat tour par tour 1v1 (P2, étape 3)
+
+Le cœur du RPG : un moteur de combat **pur** (aucun DOM, aucun Pixi), piloté par
+une interface DOM. Cette page explique le modèle, le flux, les règles et les limites
+assumées de la tranche.
+
+## Le principe en une phrase
+
+Cliquer sur un ennemi **adjacent** déclenche un duel 1v1 : le joueur dépense ses
+PA (sorts d'Origine + Frappe) tant que son tour dure, puis l'ennemi joue (pas
+glouton + attaque), et ainsi de suite jusqu'à la mort de l'un des deux.
+
+## Les trois fichiers
+
+| Fichier | Rôle | Règle |
+|---|---|---|
+| `src/game/enemies.ts` | Bestiaire : définitions des ennemis + placement des spawns | **données pures uniquement** (comme `npcs.ts`, `origines.ts`) |
+| `src/game/combat.ts` | Moteur de combat : session, sorts, Frappe, IA ennemie | **logique pure** : aucun DOM, aucun Pixi |
+| `src/systems/combat_ui.ts` | Panneau DOM `#combat` : boutons, barres PV, log | lecture seule de la session : il appelle le moteur puis relit `etat()` |
+
+Le moteur modifie **directement les entités réelles** : `player.avatar.pv/pa`
+et `foe.foe.pv`. Les entités restent la source de vérité — pas de copie
+d'état à resynchroniser.
+
+## Flux complet
+
+```
+clic sur ennemi adjacent (interaction.ts)
+        │
+        ▼
+combat_ui.start(foe)          ← panneau visible, actif = true
+        │
+        ▼
+main.ts : blocked() → true    ← movement.ts gèle tout mouvement
+        │
+  ┌─────┴────────────── tour du joueur ─────────────┐
+  │  boutons sorts (désactivés si PA/portée OK pas) │
+  │  Frappe (1 PA, portée 0-1, neutre)             │
+  │  Fin du tour → phase ennemie → PA restaurés     │
+  └─────┬────────────────────────────────────────────┘
+        │ pv ≤ 0 d'un côté → terminer(result)
+        ▼
+onEnd(result, foe)  (main.ts) : victoire → l'ennemi meurt (case libérée)
+                                 défaite   → joueur remis à PV max
+        │
+        ▼
+bouton « Continuer » → panneau fermé, actif = false, blocked() → false
+```
+
+## Le moteur (`combat.ts`)
+
+### API
+
+```ts
+startCombat(opts: CombatOptions): CombatSession
+// opts : player, foe, isFree, rng, onEnd
+// session : isActive(), demarrer(), peutLancerSort(), peutFrapper(),
+//           lancerSort(), frappe(), finDuTour(), etat()
+```
+
+Chaque action retourne un `string[]` de **lignes de log** : le moteur ne sait
+pas afficher, c'est l'UI qui fait `logLigne(...)` pour chaque ligne.
+
+### Règles de la tranche
+
+- **Portée = distance de Manhattan**, sans ligne de vue (pas de LOS en v1).
+- **PA du joueur** : chaque sort/Frappe coûte `coutPA` PA ; « Fin du tour »
+  restaure `pa = paMax`. Le joueur ne peut donc jamais dépenser ses PA en
+  exploration (ils sont restaurés à la fin de chaque tour ET à `terminer()`).
+- **Initiative 50/50** tirée avec la rng seedée (ADR-006) ; si l'ennemi
+  gagne, sa phase se joue avant que le joueur ne puisse agir.
+- **Dégâts** : `computeSpellDamage` (stats.ts) avec la résistance de l'élément
+  de l'ennemi (ou du joueur pour son attaque) ; critique `rng()*100 <
+  critChance(agilite)` → dégâts ×2.
+- **Frappe** : attaque basique toujours disponible (neutre, puissance 5,
+  1 PA, portée 0-1). Ce n'est pas un sort d'Origine.
+- **Sorts de soutien** (puissance 0) : désactivés en v1 — bouton grisé, log
+  explicite si appelé par la logique.
+- **IA ennemie** : jusqu'à `pm` pas gloutons (Meilleur des 4 voisins
+  orthogonaux, case praticable et libre, jamais la case du joueur), puis
+  attaque si le joueur est à portée. Ennemi encerclé → il « rôde ».
+- **Mort** : PV à 0 → `terminer(result)` appelé UNE fois (`actif` garde),
+  PA du joueur restaurés pour l'exploration.
+
+### Ce qui est volontairement hors périmètre (limites assumées)
+
+- Pas de XP, pas de butin, pas de persistance des morts.
+- Un seul ennemi à la fois (pas de multi-combat, pas de zones de sorts
+  effectives : les zones sont décoratives en 1v1).
+- Pas de système de Voie : le joueur connaît TOUS les sorts de son Origine
+  (cf. question ouverte dans `docs/20_sorts.md`).
+- L'ennemi « se téléporte » case par case pendant sa phase (pas d'animation
+  de déplacement dans le monde — le panneau DOM couvre l'écran).
+
+## Le bestiaire (`enemies.ts`)
+
+Trois ennemis **placeholder**, données pures typées (`EnemyDef`) :
+
+| Ennemi | PV | PA | PM | Force | Agilité | Résistances | Attaque |
+|---|---|---|---|---|---|---|---|
+| Rongeur des Tunnels | 40 | 3 | 3 | 2 | 3 | eau 10 | Morsure (8, neutre, portée 0-1) |
+| Flamme Sauvage | 55 | 3 | 2 | 3 | 2 | feu 25 | Éclat de braise (10, feu, portée 0-1) |
+| Ombre Rampante | 70 | 4 | 4 | 4 | 4 | tous 10 | Croc de Néant (12, neutre, portée 0-1) |
+
+`createFoeSpawns(...)` place les ennemis sur des cases libres et praticables,
+à distance de Manhattan 3-7 du centre, via la rng seedée (déterministe).
+Chaque ennemi vivant **occupe sa case** (`occupancy`) : il bloque le passage.
+À sa mort, `occupancy.free(x, z)` libère la case.
+
+**Ajouter un ennemi** = une entrée dans `ENEMIES`. Rien d'autre à changer :
+le spawn, l'IA et le panneau suivent les données.
+
+## L'UI (`combat_ui.ts` + CSS dans `index.html`)
+
+- Panneau DOM `#combat`, pur HTML/CSS (cohérent avec ADR-005 : l'UI ne passe
+  pas par Pixi).
+- `refresh()` relit `session.etat()` après chaque action : barres de PV en %,
+  boutons activés/désactivés selon `peutLancerSort` / `peutFrapper`.
+- Log limité à 40 lignes (les plus anciennes décalées).
+- rng **dedicated par combat** : `mulberry32((0xc0ffee + n*0x9e37) >>> 0)` —
+  chaque combat est reproductible et indépendant du RNG de la map.
+- `isActive()` est consommé par `main.ts` pour geler le mouvement
+  (`setupMovement(player, isFree, blocked)`).
+
+## Câblage (`main.ts`)
+
+1. Spawn des ennemis après les PNJ (`createFoeSpawns`), entités miniplex avec
+   composant `foe`.
+2. `combatUi = setupCombatUi({ panel, player, isFree, onEnd })`.
+3. `interaction.ts` route le clic sur un ennemi vers `combatUi.start(foe)`
+   (seulement si adjacent, comme pour les PNJ).
+4. `onEnd` : victoire → l'ennemi est retiré du monde et sa case libérée ;
+   défaite → `avatar.pv = avatar.pvMax`.
+
+## Pistes d'évolution (quand on sortira de la tranche)
+
+- Ligne de vue réelle (Bresenham sur la grille) pour les portées ≥ 2.
+- Choix de Voie → le joueur ne connaît qu'un sort signature (voir docs/20).
+- Effets des sorts de soutien (soin, boost, POD…).
+- Multi-combat et zones de sorts effectives.
+- Butin / XP / persistance des morts ; respawn seedé.
