@@ -1,0 +1,21 @@
+{
+  "name": "tsquest",
+  "private": true,
+  "version": "0.1.0",
+  "type": "module",
+  "description": "RPG type Dofus-like : vue isométrique, déplacement sur grille (tuiles). Stack maison sans moteur de jeu : Vite + TypeScript + PixiJS (rendu) + miniplex (ECS).",
+  "scripts": {
+    "dev": "vite",
+    "build": "tsc --noEmit && vite build",
+    "preview": "vite preview",
+    "typecheck": "tsc --noEmit"
+  },
+  "dependencies": {
+    "miniplex": "^2.0.0",
+    "pixi.js": "^8.6.0"
+  },
+  "devDependencies": {
+    "typescript": "^5.6.0",
+    "vite": "^6.0.0"
+  }
+}

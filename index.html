@@ -1,0 +1,55 @@
+<!doctype html>
+<html lang="fr">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <title>TSQuest</title>
+    <style>
+      html,
+      body {
+        margin: 0;
+        padding: 0;
+        overflow: hidden;
+        background: #14162b;
+      }
+      canvas {
+        display: block;
+      }
+      #hud {
+        position: fixed;
+        top: 12px;
+        left: 12px;
+        color: #e8e8f0;
+        font: 13px/1.5 "Consolas", "Menlo", monospace;
+        background: rgba(10, 12, 30, 0.6);
+        border: 1px solid rgba(255, 255, 255, 0.12);
+        border-radius: 8px;
+        padding: 8px 12px;
+        pointer-events: none;
+        white-space: pre;
+      }
+      #hint {
+        position: fixed;
+        bottom: 12px;
+        left: 50%;
+        transform: translateX(-50%);
+        color: #b9bdd8;
+        font: 12px/1.4 "Consolas", "Menlo", monospace;
+        background: rgba(10, 12, 30, 0.6);
+        border: 1px solid rgba(255, 255, 255, 0.12);
+        border-radius: 8px;
+        padding: 6px 14px;
+        pointer-events: none;
+        text-align: center;
+      }
+    </style>
+  </head>
+  <body>
+    <div id="app"></div>
+    <div id="hud"></div>
+    <div id="hint">
+      ZQSD / WASD / flèches : se déplacer case par case (les 4 touches pilotent les 4 directions isométriques ↖ ↗ ↙ ↘)
+    </div>
+    <script type="module" src="/src/main.ts"></script>
+  </body>
+</html>

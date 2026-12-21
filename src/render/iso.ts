@@ -1,0 +1,99 @@
+/**
+ * Pont de rendu isométrique (seule couche autorisée à importer PixiJS,
+ * à part main.ts qui bootstrappe l'application).
+ *
+ * Projection isométrique 2:1 « classique » (type Dofus) :
+ *   screenX = (gx - gz) * TILE_WIDTH / 2
+ *   screenY = (gx + gz) * TILE_HEIGHT / 2
+ * L'origine (0,0) correspond au CENTRE de la tuile de grille (0,0).
+ */
+import { Container, Graphics } from "pixi.js";
+import {
+  GROUND_A,
+  GROUND_B,
+  PLAYER_COLOR,
+  PLAYER_DARK,
+  PLAYER_HEAD,
+  ROCK_COLOR,
+  SHADOW_COLOR,
+  TILE_HEIGHT,
+  TILE_WIDTH,
+} from "../game/config";
+import type { TileMap } from "../game/map";
+
+/** Convertit des coordonnées de grille (flottantes autorisées) en pixels écran. */
+export function gridToScreen(gx: number, gz: number): { x: number; y: number } {
+  return {
+    x: (gx - gz) * (TILE_WIDTH / 2),
+    y: (gx + gz) * (TILE_HEIGHT / 2),
+  };
+}
+
+/**
+ * Dessine le sol (damier d'herbe) et les rochers sur les cases bloquées.
+ * Statique : construit une seule fois, jamais mis à jour.
+ */
+export function buildGround(map: TileMap): Container {
+  const root = new Container();
+
+  // Deux passes (couleur A / couleur B) pour regrouper les fills.
+  const passA = new Graphics();
+  const passB = new Graphics();
+  const rocks = new Graphics();
+
+  for (let z = 0; z < map.height; z++) {
+    for (let x = 0; x < map.width; x++) {
+      const { x: sx, y: sy } = gridToScreen(x, z);
+      const pass = (x + z) % 2 === 0 ? passA : passB;
+
+      pass.moveTo(sx, sy - TILE_HEIGHT / 2);
+      pass.lineTo(sx + TILE_WIDTH / 2, sy);
+      pass.lineTo(sx, sy + TILE_HEIGHT / 2);
+      pass.lineTo(sx - TILE_WIDTH / 2, sy);
+      pass.closePath();
+
+      if (map.walkable[z * map.width + x] === 0) {
+        // Rocher : losange surélevé + petite arête claire.
+        rocks.moveTo(sx, sy - TILE_HEIGHT / 2 - 8);
+        rocks.lineTo(sx + TILE_WIDTH / 2 - 14, sy - 8);
+        rocks.lineTo(sx, sy + TILE_HEIGHT / 2 - 8);
+        rocks.lineTo(sx - TILE_WIDTH / 2 + 14, sy - 8);
+        rocks.closePath();
+        rocks.moveTo(sx, sy - TILE_HEIGHT / 2 - 8);
+        rocks.lineTo(sx + 8, sy - 8);
+        rocks.lineTo(sx, sy + 2);
+        rocks.lineTo(sx - 8, sy - 8);
+        rocks.closePath();
+      }
+    }
+  }
+
+  passA.fill(GROUND_A);
+  passB.fill(GROUND_B);
+  rocks.fill(ROCK_COLOR);
+
+  root.addChild(passA, passB, rocks);
+  root.zIndex = -1; // le sol reste toujours derrière les entités
+  return root;
+}
+
+/**
+ * Vue du joueur : ombre au sol + corps + tête.
+ * L'ancre du Container est aux « pieds » : le système de rendu place
+ * directement le Container sur le centre de la tuile.
+ */
+export function createPlayerView(): Container {
+  const view = new Container();
+
+  const shadow = new Graphics();
+  shadow.ellipse(0, 2, 13, 5).fill({ color: SHADOW_COLOR, alpha: 0.3 });
+
+  const body = new Graphics();
+  body.roundRect(-9, -26, 18, 26, 6).fill(PLAYER_DARK);
+  body.roundRect(-7, -24, 14, 22, 5).fill(PLAYER_COLOR);
+  body.circle(0, -31, 8).fill(PLAYER_DARK);
+  body.circle(0, -31, 7).fill(PLAYER_HEAD);
+
+  view.addChild(shadow, body);
+  return view;
+}

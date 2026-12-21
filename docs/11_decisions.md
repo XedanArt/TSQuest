@@ -1,0 +1,40 @@
+# Décisions d'architecture (ADR)
+
+Format léger : contexte → décision → conséquences. Numérotées, on n'efface pas une décision, on la marque comme supplantée.
+
+## ADR-001 — Pas de moteur de jeu
+
+- **Contexte** : besoin d'un RPG isométrique ; Phaser, Pixi "pur", Babylon, etc. étaient candidats.
+- **Décision** : pas de moteur de jeu ( Phaser, Excalibur, Godot…). On écrit la grille, le rendu iso, l'input et le tri nous-mêmes.
+- **Conséquences** : contrôle total, aucune magie implicite, base de code petite et lisible ; en échange, on écrit nous-mêmes pathfinding, tri, camera… (déjà en cours, roadmap P1+).
+
+## ADR-002 — PixiJS plutôt que Babylon.js / Canvas 2D
+
+- **Contexte** : visuel 3D évoqué au départ, puis pivot vers un Dofus-like en vue isométrique stricte.
+- **Décision** : PixiJS 8 (WebGL/WebGPU) pour tout le rendu de la carte et des sprites.
+- **Conséquences** : très bon perf pour de la 2D massive (mille sprites animés), API bas niveau sans scènes/cameras à apprendre. La projection 2:1 est une fonction de 5 lignes (`gridToScreen`). Babylon a été écarté : surdimensionné pour de la 2D stricte et impose sa propre philosophie de scènes.
+- **Note** : si un jour on veut de la vraie 3D (mode "Diapama" 3D, cutscenes), ce sera une nouvelle décision (ADR-XXX) — possiblement avec Three.js ou Babylon en rendu séparé, la logique ECS étant indépendante du renderer.
+
+## ADR-003 — ECS minimal avec miniplex
+
+- **Contexte** : organiser entités et comportements sans classes rigides.
+- **Décision** : miniplex 2 (ECS de ~1 Ko) : les entités sont des dictionnaires de composants, les systèmes des fonctions `(world, dt) => void`.
+- **Conséquences** : la logique (movement, hud…) ne dépend pas du rendu ; facile d'ajouter des entités (NPCs, monstres, projectiles) ; testable sans navigateur.
+
+## ADR-004 — Déplacement sur grille, sans moteur physique
+
+- **Contexte** : Dofus se déplace case par case ; un moteur physique (Rapier, matter.js) n'apporte rien à une grille.
+- **Décision** : collisions = test de praticabilité sur la grille (`isWalkable`), pas de vélocité continue.
+- **Conséquences** : déterminisme garanti (indépendant du framerate), pathfinding trivial (A* sur grille), zéro coût physique.
+
+## ADR-005 — UI en DOM par-dessus le canvas
+
+- **Contexte** : HUD, dialogues, inventaire à construire.
+- **Décision** : l'UI est en HTML/CSS classique, superposé au canvas Pixi (`index.html` contient déjà le HUD).
+- **Conséquences** : accessibilité, texte net, formulaire gratuits ; le canvas reste la couche "monde". Pas de framework UI pour l'instant (P2+) — à réévaluer si l'UI devient complexe.
+
+## ADR-006 — RNG déterministe (mulberry32)
+
+- **Contexte** : génération de map et (plus tard) combat doivent être reproductibles.
+- **Décision** : un seul RNG seedé dans `src/game/rng.ts`, jamais `Math.random()` dans la logique.
+- **Conséquences** : maps identiques au même seed, tests reproductibles, sauvegarde du seed possible.
