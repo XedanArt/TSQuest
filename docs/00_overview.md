@@ -40,4 +40,10 @@ Détails dans [13_roadmap.md](13_roadmap.md).
 | [15_save_and_determinism.md](15_save_and_determinism.md) | Déterminisme, sauvegarde (à venir) |
 | [16_user_flows.md](16_user_flows.md) | Contrôles et parcours joueur |
 | [17_onboarding.md](17_onboarding.md) | Guide pédagogique débutant/junior |
+| [18_stats_classes.md](18_stats_classes.md) | Stats, AvatarState, formules |
+| [19_origines.md](19_origines.md) | Catalogue des Origines (lore Vesper → code) |
+| [20_sorts.md](20_sorts.md) | Sorts signature (lore Vesper → code) |
+| [21_combat.md](21_combat.md) | Combat tour par tour 1v1 |
+| [22_voie_progression.md](22_voie_progression.md) | Voies, XP, progression, butin, HUD |
+| [23_ui_bottom_bar.md](23_ui_bottom_bar.md) | Barre inférieure hors combat |
 | [changelogs/](changelogs/) | Journal des sessions |

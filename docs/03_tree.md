@@ -9,7 +9,7 @@ TSQuest/
 ├── .gitignore                  node_modules/, dist/
 ├── docs/                       ← cette documentation
 │   ├── README.md               index
-│   ├── 00…22_*.md             la doc (voir 00_overview.md)
+│   ├── 00…23_*.md             la doc (voir 00_overview.md)
 │   └── changelogs/            une date = une session
 └── src/
     ├── main.ts                 bootstrap : Pixi, ticker, ordre des systèmes
@@ -44,7 +44,8 @@ TSQuest/
     │   ├── marker.ts           marqueur de cible pulsant + flash rouge
     │   ├── render.ts           interpolation grid→écran, tri en profondeur
     │   ├── toasts.ts           notifications éphémères (notifier())
-    │   └── hud.ts              fiche personnage DOM (structure unique, dédup clé)
+    │   ├── hud.ts              fiche personnage DOM (structure unique, dédup clé)
+    │   └── bottom_bar.ts       barre inférieure hors combat (orbe PV, slots, sorts, boutons système)
     └── render/
         ├── iso.ts              projection 2:1, sol, rochers, sprites, screenToGrid
         └── arena.ts            scène Pixi dédiée aux combats (damier 9×9, secousses, dégâts flottants)
@@ -60,6 +61,7 @@ TSQuest/
 | Tailles, couleurs, rythme | `src/game/config.ts` |
 | Rendu (sprites, camera) | `src/render/iso.ts`, `src/systems/render.ts`, `src/render/arena.ts` |
 | UI (dialogues, inventaire) | `index.html` + nouveau système HUD |
+| Barre inférieure (PV, sorts, boutons) | `src/systems/bottom_bar.ts` + CSS dans `index.html` (docs/23) |
 | Nouveau PNJ | table dans `src/game/npcs.ts` (données pures) |
 | Nouvel ennemi | table `ENEMIES` dans `src/game/enemies.ts` (données pures) |
 | Nouvelle règle de combat | moteur pur dans `src/game/combat.ts` (jamais dans l'UI) |

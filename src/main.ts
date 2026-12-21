@@ -25,6 +25,7 @@ import { createPlayer, createWorld, type GameWorld, type System } from "./game/w
 import { setupKeyboard, endFrame } from "./input/keyboard";
 import { setupMouse } from "./input/mouse";
 import { setupCombatUi, type CombatUi } from "./systems/combat_ui";
+import { setupBottomBar } from "./systems/bottom_bar";
 import { setupDialogue } from "./systems/dialogue";
 import { setupHud } from "./systems/hud";
 import { setupMarker } from "./systems/marker";
@@ -306,6 +307,7 @@ async function main(): Promise<void> {
     marker.system,                  // surbrillance cible + flash rouge
     setupRender(),                  // synchronise les vues Pixi avec les données
     setupHud(player, mustPresent<HTMLElement>("hud")),
+    setupBottomBar(player, mustPresent<HTMLElement>("bottom-bar")),
     dialogue.system,                // clavier de dialogue (Espace/Entrée/E/Échap)
     saveSystem,                    // persistance localStorage
   ];

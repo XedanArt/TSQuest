@@ -110,7 +110,7 @@
       }
       #hint {
         position: fixed;
-        bottom: 12px;
+        bottom: 108px;
         left: 50%;
         transform: translateX(-50%);
         color: #b9bdd8;
@@ -127,7 +127,7 @@
          qui pilote l'avancement via interaction.ts. */
       #dialogue {
         position: fixed;
-        bottom: 60px;
+        bottom: 152px;
         left: 50%;
         transform: translateX(-50%);
         width: min(560px, 90vw);
@@ -413,6 +413,135 @@
         white-space: pre-wrap;
         z-index: 99;
       }
+      /* ── Barre inférieure (façon Dofus/BG3) : construite par
+         src/systems/bottom_bar.ts dans le div #bottom-bar du body.
+         Masquée pendant un combat (classe .cache). ── */
+      #bottom-bar {
+        position: fixed;
+        bottom: 0;
+        left: 0;
+        right: 0;
+        height: 96px;
+        box-sizing: border-box;
+        display: flex;
+        align-items: center;
+        gap: 12px;
+        padding: 8px 12px;
+        background: rgba(10, 12, 30, 0.88);
+        border-top: 1px solid rgba(255, 255, 255, 0.12);
+        color: #e8e8f0;
+        font: 13px/1.4 "Consolas", "Menlo", monospace;
+        z-index: 6;
+      }
+      #bottom-bar.cache {
+        display: none;
+      }
+      /* 1. Orbe de PV : remplissage « liquide » rouge + portrait + texte. */
+      .bb-hp {
+        flex: 0 0 auto;
+      }
+      .orb-pv {
+        position: relative;
+        width: 80px;
+        height: 80px;
+        border-radius: 50%;
+        overflow: hidden;
+        border: 2px solid rgba(255, 255, 255, 0.25);
+        background: rgba(20, 24, 48, 0.9);
+        cursor: help;
+      }
+      .orb-remplissage {
+        position: absolute;
+        left: 0;
+        right: 0;
+        bottom: 0;
+        height: 100%;
+        background: linear-gradient(180deg, #ff7a7a, #8f1d1d);
+        transition: height 0.25s ease;
+      }
+      .orb-portrait {
+        position: absolute;
+        inset: 0;
+        display: flex;
+        align-items: center;
+        justify-content: center;
+        font-size: 34px;
+        text-shadow: 0 1px 3px rgba(0, 0, 0, 0.8);
+        pointer-events: none;
+      }
+      .orb-texte {
+        position: absolute;
+        left: 0;
+        right: 0;
+        bottom: 5px;
+        text-align: center;
+        font-size: 11px;
+        color: #ffffff;
+        text-shadow: 0 1px 2px #000;
+        pointer-events: none;
+      }
+      /* Conteneurs quadrillés (slots rapides + boutons système) : 2×2. */
+      .bb-quick,
+      .bb-system {
+        flex: 0 0 auto;
+        display: grid;
+        grid-template-columns: repeat(2, 38px);
+        grid-template-rows: repeat(2, 38px);
+        gap: 4px;
+        padding: 4px;
+        border: 1px solid rgba(255, 255, 255, 0.14);
+        border-radius: 8px;
+        background: rgba(20, 24, 48, 0.6);
+        box-sizing: border-box;
+      }
+      /* 3. Barre de sorts : 3 rangées, colonnes auto remplies de gauche
+         à droite (grid-auto-flow: column), débordement masqué. */
+      .bb-spells {
+        flex: 1 1 auto;
+        display: grid;
+        grid-template-rows: repeat(3, 26px);
+        grid-auto-flow: column;
+        grid-auto-columns: 26px;
+        gap: 4px;
+        overflow: hidden;
+        justify-content: start;
+        align-content: start;
+      }
+      /* Carrés génériques (slots vides, sorts, boutons système). */
+      .bb-slot {
+        display: flex;
+        align-items: center;
+        justify-content: center;
+        font-size: 15px;
+        color: #e8e8f0;
+        background: rgba(28, 34, 64, 0.9);
+        border: 1px solid rgba(255, 255, 255, 0.16);
+        border-radius: 5px;
+        box-sizing: border-box;
+        padding: 0;
+      }
+      .bb-slot-vide {
+        border-style: dashed;
+        opacity: 0.55;
+      }
+      /* Accent d'élément des sorts (barre gauche colorée, comme le combat). */
+      .bb-sort {
+        border-left: 3px solid #b9bdd8;
+        cursor: help;
+      }
+      .bb-sort[data-element="feu"] { border-left-color: #ff7a5c; }
+      .bb-sort[data-element="air"] { border-left-color: #9ad0ff; }
+      .bb-sort[data-element="eau"] { border-left-color: #5cc7ff; }
+      .bb-sort[data-element="terre"] { border-left-color: #c9a06c; }
+      .bb-sort[data-element="neutre"] { border-left-color: #b9bdd8; }
+      .bb-sys-btn {
+        cursor: pointer;
+        font-size: 17px;
+      }
+      .bb-sys-btn:hover {
+        border-color: #7cfc8a;
+        background: rgba(44, 54, 96, 0.95);
+      }
     </style>
     <script>
       window.addEventListener("error", (e) =>
@@ -435,6 +564,7 @@
   <body>
     <div id="app"></div>
     <div id="hud"></div>
+    <div id="bottom-bar"></div>
     <div id="dialogue"></div>
     <div id="combat"></div>
     <button id="new-game">Nouvelle partie</button>
