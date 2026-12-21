@@ -51,14 +51,14 @@ src/
     └── iso.ts            Projection 2:1, sol, rochers, sprite joueur
 ```
 
-Le principe ECS : chaque système est une fonction `(world, dt) => void`, exécutée une fois par frame dans `main.ts`. Les entités ne sont que des dictionnaires de composants. Plus de détails dans [docs/02_architecture.md](docs/02_architecture.md) et [docs/17_onboarding.md](docs/17_onboarding.md).
+Le principe ECS : chaque système est une fonction `(world, dt) => void`, exécutée une fois par frame dans `main.ts`. Les entités ne sont que des dictionnaires de composants. Plus de détails dans [docs/02_fondations/02_architecture.md](./docs/02_fondations/02_architecture.md) et [docs/01_demarrage/17_onboarding.md](./docs/01_demarrage/17_onboarding.md).
 
 ## Documentation
 
 - [docs/README.md](docs/README.md) — index complet + convention de maintenance
-- [docs/00_overview.md](docs/00_overview.md) — vue d'ensemble et tableau de lecture
-- [docs/17_onboarding.md](docs/17_onboarding.md) — guide pédagogique débutant/junior, couche par couche
-- [docs/13_roadmap.md](docs/13_roadmap.md) — roadmap P0 → P3
-- [docs/14_decisions.md](docs/14_decisions.md) — décisions d'architecture (ADR)
-- [docs/21_combat.md](docs/21_combat.md) — combat tour par tour 1v1 (moteur, règles, UI)
+- [docs/01_demarrage/00_overview.md](./docs/01_demarrage/00_overview.md) — vue d'ensemble et tableau de lecture
+- [docs/01_demarrage/17_onboarding.md](./docs/01_demarrage/17_onboarding.md) — guide pédagogique débutant/junior, couche par couche
+- [docs/04_pilotage/13_roadmap.md](./docs/04_pilotage/13_roadmap.md) — roadmap P0 → P3
+- [docs/04_pilotage/14_decisions.md](./docs/04_pilotage/14_decisions.md) — décisions d'architecture (ADR)
+- [docs/03_systemes_jeu/21_combat.md](./docs/03_systemes_jeu/21_combat.md) — combat tour par tour 1v1 (moteur, règles, UI)
 - [docs/changelogs/](docs/changelogs/) — journal des sessions

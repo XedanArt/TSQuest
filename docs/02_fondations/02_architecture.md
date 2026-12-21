@@ -18,7 +18,7 @@ Règle de dépendance : les couches du bas ne connaissent pas celles du haut. `m
 
 ## La boucle de jeu
 
-Chaque frame (~60/s), dans cet ordre (voir [05_game_loop.md](05_game_loop.md)) :
+Chaque frame (~60/s), dans cet ordre (voir [05_game_loop.md](./05_game_loop.md)) :
 
 1. **input** — l'état des touches est lu par les systèmes (pas de système "input" : `isDown` est appelé directement par `movement`).
 2. **movement** — décrémente les animations de pas, lance un nouveau pas si une touche est maintenue et que la cible est praticable.
@@ -31,7 +31,7 @@ Chaque frame (~60/s), dans cet ordre (voir [05_game_loop.md](05_game_loop.md)) :
 - **Composants** : des données pures, typés dans `src/game/types.ts`.
 - **Systèmes** : des fonctions `(world: GameWorld, dt: number) => void`, branchées dans l'ordre dans `main.ts`.
 
-Détails dans [06_world_state.md](06_world_state.md).
+Détails dans [06_world_state.md](./06_world_state.md).
 
 ## Isométrique
 
@@ -42,4 +42,4 @@ screenX = (x - z) × TILE_WIDTH/2
 screenY = (x + z) × TILE_HEIGHT/2
 ```
 
-Ratio 2:1 (64×32 px), standard Dofus/Angband. Détail dans [04_renderer.md](04_renderer.md).
+Ratio 2:1 (64×32 px), standard Dofus/Angband. Détail dans [04_renderer.md](./04_renderer.md).

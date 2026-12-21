@@ -17,7 +17,7 @@ Pas d'objets, pas de sprites par tuile : la donnée minimale qui suffit. Le rend
 2. La zone centrale (où spawn le joueur) est **garantie vide** — sinon le joueur pourrait naître sur un rocher.
 3. Les bords ne sont pas murs : la bordure est praticable mais les limites du monde sont vérifiées par `isWalkable` (hors grille = non praticable).
 
-**Même seed ⇒ même carte, toujours.** C'est la propriété qui rend les sauvegardes triviales (stocker le seed suffit) et les tests reproductibles. Voir [15_save_and_determinism.md](15_save_and_determinism.md).
+**Même seed ⇒ même carte, toujours.** C'est la propriété qui rend les sauvegardes triviales (stocker le seed suffit) et les tests reproductibles. Voir [15_save_and_determinism.md](./15_save_and_determinism.md).
 
 ## Collisions — trois niveaux
 

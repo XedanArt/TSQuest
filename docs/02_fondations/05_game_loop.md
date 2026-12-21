@@ -35,4 +35,4 @@ Inverser l'ordre = un frame de latence ; garder cet ordre est la règle.
 
 1. Créer `src/systems/mon_systeme.ts` exportant `(world, dt) => void`.
 2. L'ajouter au tableau `systems` dans `main.ts`, **après** movement si il dépend de la position.
-3. Documenter dans [02_architecture.md](02_architecture.md) + changelog.
+3. Documenter dans [02_architecture.md](./02_architecture.md) + changelog.

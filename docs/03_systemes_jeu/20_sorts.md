@@ -28,7 +28,7 @@ interface Sort {
 }
 ```
 
-> **Note combat (P2)** : les champs `puissance` et `element` alimentent `computeSpellDamage` via le moteur de combat (docs/21_combat.md). En v1, les sorts de soutien (`puissance === 0`) sont désactivés (bouton grisé + log explicite) ; les zones sont décoratives en 1v1.
+> **Note combat (P2)** : les champs `puissance` et `element` alimentent `computeSpellDamage` via le moteur de combat (docs/03_systemes_jeu/21_combat.md). En v1, les sorts de soutien (`puissance === 0`) sont désactivés (bouton grisé + log explicite) ; les zones sont décoratives en 1v1.
 
 Accès : `SORTS` (table complète), `sortsDeOrigine(id)`, `getSort(id)`, `sortsDeVoie(origineId, voie)`.
 
@@ -100,6 +100,6 @@ Accès : `SORTS` (table complète), `sortsDeOrigine(id)`, `getSort(id)`, `sortsD
 
 ## Liens
 
-- Catalogue des Origines : [19_origines.md](19_origines.md)
-- Stats et formules de dégâts : [18_stats_classes.md](18_stats_classes.md)
-- Roadmap : [13_roadmap.md](13_roadmap.md)
+- Catalogue des Origines : [19_origines.md](./19_origines.md)
+- Stats et formules de dégâts : [18_stats_classes.md](./18_stats_classes.md)
+- Roadmap : [13_roadmap.md](../04_pilotage/13_roadmap.md)

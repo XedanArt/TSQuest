@@ -8,9 +8,12 @@ TSQuest/
 ├── vite.config.ts              base "./" pour un build portable
 ├── .gitignore                  node_modules/, dist/
 ├── docs/                       ← cette documentation
-│   ├── README.md               index
-│   ├── 00…23_*.md             la doc (voir 00_overview.md)
-│   └── changelogs/            une date = une session
+│   ├── README.md               index général
+│   ├── 01_demarrage/           guides d'entrée (00, 11, 12, 17)
+│   ├── 02_fondations/          moteur technique (01…09, 15)
+│   ├── 03_systemes_jeu/        systèmes de gameplay (18…24)
+│   ├── 04_pilotage/            pilotage du projet (10, 13, 14, 16)
+│   └── changelogs/             une date = une session
 └── src/
     ├── main.ts                 bootstrap : Pixi, ticker, ordre des systèmes
     ├── game/

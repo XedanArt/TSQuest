@@ -8,13 +8,13 @@ Système de stats data-driven + catalogue d'Origines. Mis en place en P2, étape
 |---|---|
 | `src/game/origines.ts` | **Catalogue des 6 Origines** : données pures (stats base/croissance, résistances, voies). Source de vérité technique du lore Vesper. |
 | `src/game/stats.ts` | **Modèle + formules** : `AvatarState`, `computeAvatar`, dégâts/crit (placeholders documentés). |
-| `src/game/spells.ts` | **Catalogue des 18 sorts signature** (6 Origines × Voies) : données pures typées. Voir [20_sorts.md](20_sorts.md). |
+| `src/game/spells.ts` | **Catalogue des 18 sorts signature** (6 Origines × Voies) : données pures typées. Voir [20_sorts.md](./20_sorts.md). |
 | `src/game/types.ts` | Composant ECS `avatar?: AvatarState` sur l'entité joueur. |
 | `src/ui/origin_chooser.ts` | Écran de choix d'origine (DOM, modal one-shot, `chooseOrigine(): Promise<OrigineId>`). |
 | `src/main.ts` | Câblage : au boot, origine de la sauvegarde si valide, sinon `await chooseOrigine()`. |
 | `index.html` | CSS de l'overlay `#creation` (grille de cartes `.origin-card`). |
 
-Le détail du catalogue des origines (lore, rôle, voies) est dans [19_origines.md](19_origines.md), et celui des sorts signature dans [20_sorts.md](20_sorts.md).
+Le détail du catalogue des origines (lore, rôle, voies) est dans [19_origines.md](./19_origines.md), et celui des sorts signature dans [20_sorts.md](./20_sorts.md).
 
 **Note** : les sorts ne sont **pas stockés dans `AvatarState`** — ils sont dérivés de l'Origine via `sortsDeOrigine()` (`spells.ts`), donc jamais désynchronisés d'une sauvegarde à l'autre.
 

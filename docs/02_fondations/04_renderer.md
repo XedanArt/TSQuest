@@ -7,7 +7,7 @@ On n'utilise de Pixi que :
 - `Application` + `app.init()` (asynchrone !) pour le canvas WebGL ;
 - `Container` pour la hiérarchie de la scène ;
 - `Graphics` (API v8 chaînable : `graphics.rect(x, y, w, h).fill(color)`) pour le sol et les rochers ;
-- le `Ticker` pour la boucle (voir [05_game_loop.md](05_game_loop.md)).
+- le `Ticker` pour la boucle (voir [05_game_loop.md](./05_game_loop.md)).
 
 Pas de Assets/textures pour l'instant : tout est dessiné en vectoriel (Graphics). Les spritesheets animés arriveront en P3.
 

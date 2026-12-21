@@ -10,7 +10,7 @@
 | PixiJS | ^8.6 | Rendu 2D (WebGL/WebGPU, fallback canvas) |
 | miniplex | ^2 | ECS minimal (~1 Ko) |
 
-Total : **2 dépendances runtime**, 2 de dev. Volontairement minimal — voir [14_decisions.md](14_decisions.md).
+Total : **2 dépendances runtime**, 2 de dev. Volontairement minimal — voir [14_decisions.md](../04_pilotage/14_decisions.md).
 
 ## TypeScript : configuration
 
@@ -31,7 +31,7 @@ Règle d'or : `npm run typecheck` doit être vert avant chaque commit. Le script
 ## PixiJS 8 — points d'attention
 
 - L'initialisation est **asynchrone** : `await app.init({ ... })` avant d'ajouter quoi que ce soit à `app.stage`.
-- Le rendu WebGL est piloté par un `Ticker` ; le `deltaMS` fourni est en millisecondes et peut exploser si l'onglet est en arrière-plan → on borne `dt` à 0,1 s dans [05_game_loop.md](05_game_loop.md).
+- Le rendu WebGL est piloté par un `Ticker` ; le `deltaMS` fourni est en millisecondes et peut exploser si l'onglet est en arrière-plan → on borne `dt` à 0,1 s dans [05_game_loop.md](./05_game_loop.md).
 - Pixi v8 a supprimé `Graphics.beginFill/drawRect` : l'API moderne est `graphics.rect(...).fill(...)` (chaînable).
 
 ## Navigateurs cibles

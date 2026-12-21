@@ -5,7 +5,7 @@
 
 Modèle Vesper repris : une **Origine** = un talent signature + un rôle + des **Voies** (spécialisations futures, non jouables pour l'instant).
 
-Chaque talent signature se décline en **un sort par Voie** : les 18 sorts sont traduits dans `src/game/spells.ts` et documentés dans [20_sorts.md](20_sorts.md).
+Chaque talent signature se décline en **un sort par Voie** : les 18 sorts sont traduits dans `src/game/spells.ts` et documentés dans [20_sorts.md](./20_sorts.md).
 
 ## Les 6 origines jouables
 
@@ -28,7 +28,7 @@ Principe d'équilibrage actuel : petites valeurs de départ (PV 75→130 selon l
 
 - **Paléohydre (Origine7)** : volontairement **absent** du catalogue — la note Obsidian est vide, le concept n'existe pas encore. Dès que le design est écrit dans Vesper, on l'ajoute (voir ci-dessous).
 - Les **Voies** sont déclarées (pour documenter le design) mais **pas jouables** : elles le deviendront avec le choix de spécialisation (P2 combat).
-- Les **sorts signature** existent déjà en données (voir [20_sorts.md](20_sorts.md)) ; le HUD liste ceux de l'Origine du joueur.
+- Les **sorts signature** existent déjà en données (voir [20_sorts.md](./20_sorts.md)) ; le HUD liste ceux de l'Origine du joueur.
 
 ## Ajouter une nouvelle origine
 
@@ -39,6 +39,6 @@ Principe d'équilibrage actuel : petites valeurs de départ (PV 75→130 selon l
 
 ## Liens
 
-- Modèle de stats et formules : [18_stats_classes.md](18_stats_classes.md)
-- Sorts signature par Voie : [20_sorts.md](20_sorts.md)
-- Composant ECS `avatar` : [06_world_state.md](06_world_state.md)
+- Modèle de stats et formules : [18_stats_classes.md](./18_stats_classes.md)
+- Sorts signature par Voie : [20_sorts.md](./20_sorts.md)
+- Composant ECS `avatar` : [06_world_state.md](../02_fondations/06_world_state.md)

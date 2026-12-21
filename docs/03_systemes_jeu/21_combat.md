@@ -88,7 +88,7 @@ pas afficher, c'est l'UI qui fait `logLigne(...)` pour chaque ligne.
 - Un seul ennemi à la fois (pas de multi-combat, pas de zones de sorts
   effectives : les zones sont décoratives en 1v1).
 - Pas de système de Voie : le joueur connaît TOUS les sorts de son Origine
-  (cf. question ouverte dans `docs/20_sorts.md`).
+  (cf. question ouverte dans `docs/03_systemes_jeu/20_sorts.md`).
 - L'ennemi « se téléporte » case par case pendant sa phase (pas d'animation
   de déplacement dans le monde — le panneau DOM couvre l'écran).
 
