@@ -21,6 +21,12 @@ export interface Components {
   moveTarget?: GridPos;
   /** Progression de l'animation de déplacement, de 0 à 1. */
   moveProgress?: number;
+  /**
+   * Chemin de cases à parcourir (clic-déplacer, via A*).
+   * `movement.ts` le consomme un pas à la fois ; une touche directionnelle
+   * l'annule (le clavier reprend la main). Une case vide = arrivé.
+   */
+  path?: GridPos[];
   /** Pont vers le rendu : l'objet visuel, opaque pour la logique (voir src/render). */
   view?: { object: unknown };
 }

@@ -4,16 +4,32 @@
  * Boucle : Vite sert les fichiers, PixiJS fournit le ticker (requestAnimationFrame) ;
  * à chaque frame on exécute les systèmes dans l'ordre, puis on vide l'état
  * « touche pressée » du clavier.
+ *
+ * Ordre des systèmes (chaque étape ajoute la sienne) :
+ *   movement → marker → render → hud → dialogue → save
  */
 import { Application, Container } from "pixi.js";
-import { BG_COLOR, GRID_HEIGHT, GRID_WIDTH } from "./game/config";
-import { createTileMap } from "./game/map";
+import { BG_COLOR, GRID_HEIGHT, GRID_WIDTH, WORLD_SEED } from "./game/config";
+import { createTileMap, isWalkable } from "./game/map";
+import { createNpcs, placeNpcs } from "./game/npcs";
+import { createOccupancy } from "./game/occupancy";
+import { clearSave, loadGame, saveGame } from "./game/save";
 import { createPlayer, createWorld, type GameWorld, type System } from "./game/world";
 import { setupKeyboard, endFrame } from "./input/keyboard";
+import { setupMouse } from "./input/mouse";
+import { setupDialogue } from "./systems/dialogue";
 import { setupHud } from "./systems/hud";
+import { setupMarker } from "./systems/marker";
 import { setupMovement } from "./systems/movement";
 import { setupRender } from "./systems/render";
-import { buildGround, createPlayerView, gridToScreen } from "./render/iso";
+import { setupClickHandler } from "./systems/interaction";
+import {
+  buildGround,
+  createNpcView,
+  createPlayerView,
+  gridToScreen,
+  screenToGrid,
+} from "./render/iso";
 
 function mustPresent<T extends HTMLElement>(id: string): T {
   const el = document.getElementById(id);
@@ -31,13 +47,41 @@ async function main(): Promise<void> {
   });
   mustPresent<HTMLDivElement>("app").appendChild(app.canvas);
 
-  // 2. Monde logique (ECS) : carte, monde, joueur.
-  const map = createTileMap(20261221);
+  // 2. Monde logique (ECS) : carte, occupation, PNJ, joueur.
+  // La seed vient de la sauvegarde si elle existe : la carte régénérée est
+  // alors STRICTEMENT identique à celle de la partie sauvegardée.
+  const save = loadGame();
+  let seed = save?.seed ?? WORLD_SEED;
+
+  const map = createTileMap(seed);
   const world: GameWorld = createWorld();
+  const occupancy = createOccupancy(map);
+  const npcs = createNpcs(Math.floor(GRID_WIDTH / 2), Math.floor(GRID_HEIGHT / 2));
+  placeNpcs(map, occupancy, npcs);
+
   const player = createPlayer();
   world.add(player);
 
-  // 3. Scène : sol statique + vue du joueur, triées en profondeur.
+  // Reprise de la sauvegarde : position valide (dans la carte, praticable,
+  // non occupée) sinon repli sur le centre.
+  if (
+    save !== null &&
+    save.x >= 0 &&
+    save.z >= 0 &&
+    save.x < GRID_WIDTH &&
+    save.z < GRID_HEIGHT &&
+    isWalkable(map, save.x, save.z) &&
+    !occupancy.isOccupied(save.x, save.z)
+  ) {
+    player.grid = { x: save.x, z: save.z };
+  }
+
+  // Prédicat unique « cette case est-elle libre ? » — partagé par le
+  // mouvement, le clic et le pathfinding. Une seule définition de la règle.
+  const isFree = (x: number, z: number): boolean =>
+    x >= 0 && z >= 0 && x < map.width && z < map.height && isWalkable(map, x, z) && !occupancy.isOccupied(x, z);
+
+  // 3. Scène : sol statique + vues (joueur, PNJ), triées en profondeur.
   const scene = new Container();
   scene.sortableChildren = true;
   scene.addChild(buildGround(map));
@@ -45,6 +89,14 @@ async function main(): Promise<void> {
   const playerView = createPlayerView();
   scene.addChild(playerView);
   player.view = { object: playerView }; // pont logique → rendu
+
+  // Les PNJ sont des entités comme une autre (grid + view) : le système de
+  // rendu les place et les trie sans connaître leur nature.
+  for (const npc of npcs) {
+    const view = createNpcView(npc.color);
+    scene.addChild(view);
+    world.add({ grid: { x: npc.x, z: npc.z }, view: { object: view } });
+  }
 
   app.stage.addChild(scene);
 
@@ -56,12 +108,58 @@ async function main(): Promise<void> {
   centerScene();
   window.addEventListener("resize", centerScene);
 
-  // 5. Boucle de jeu : systèmes exécutés dans l'ordre.
+  // 5. Clic → case de grille (conversion écran → grille, via la caméra).
+  const toGrid = (clientX: number, clientY: number): { x: number; z: number } => {
+    const rect = app.canvas.getBoundingClientRect();
+    return screenToGrid(clientX - rect.left - scene.position.x, clientY - rect.top - scene.position.y);
+  };
+
+  // 6. Systèmes d'interface : dialogue (DOM), marqueurs (Pixi).
+  const dialogue = setupDialogue(mustPresent<HTMLElement>("dialogue"));
+  const marker = setupMarker(player);
+  const onGridClick = setupClickHandler({
+    map,
+    occupancy,
+    player,
+    npcs,
+    isFree,
+    dialogue: dialogue.api,
+    marker: marker.api,
+  });
+  setupMouse(app.canvas, toGrid, onGridClick);
+
+  // 7. Sauvegarde automatique : à chaque changement de case logique.
+  let lastSavedKey = "";
+  const saveSystem: System = () => {
+    const key = `${player.grid.x},${player.grid.z}`;
+    if (key !== lastSavedKey) {
+      lastSavedKey = key;
+      saveGame({ seed, x: player.grid.x, z: player.grid.z });
+    }
+  };
+
+  // 8. Bouton « Nouvelle partie » : efface la sauvegarde et remet le joueur
+  //    au centre. La seed de départ redevient celle par défaut.
+  mustPresent<HTMLButtonElement>("new-game").addEventListener("click", () => {
+    clearSave();
+    seed = WORLD_SEED;
+    player.grid = { x: Math.floor(GRID_WIDTH / 2), z: Math.floor(GRID_HEIGHT / 2) };
+    player.moveTarget = undefined;
+    player.moveProgress = undefined;
+    player.path = undefined;
+    dialogue.api.close();
+    lastSavedKey = "";
+  });
+
+  // 9. Boucle de jeu : systèmes exécutés dans l'ordre.
   setupKeyboard();
   const systems: System[] = [
-    setupMovement(map, player), // logique de déplacement (données pures)
-    setupRender(),               // synchronise les vues Pixi avec les données
+    setupMovement(player, isFree), // logique de déplacement (données pures)
+    marker.system,                  // surbrillance cible + flash rouge
+    setupRender(),                  // synchronise les vues Pixi avec les données
     setupHud(player, mustPresent<HTMLElement>("hud")),
+    dialogue.system,                // clavier de dialogue (Espace/Entrée/E/Échap)
+    saveSystem,                    // persistance localStorage
   ];
 
   app.ticker.add((ticker) => {

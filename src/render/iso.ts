@@ -30,6 +30,18 @@ export function gridToScreen(gx: number, gz: number): { x: number; y: number } {
 }
 
 /**
+ * Conversion inverse : pixels écran (relatifs à la scène) → case de grille.
+ * En résolvant le système : gx = (x/(TW/2) + y/(TH/2)) / 2, et
+ * gz = (y/(TH/2) - x/(TW/2)) / 2. Le `round` attribue la case dont le
+ * centre est le plus proche — géométriquement exactement le losange cliqué.
+ */
+export function screenToGrid(px: number, py: number): { x: number; z: number } {
+  const gx = (px / (TILE_WIDTH / 2) + py / (TILE_HEIGHT / 2)) / 2;
+  const gz = (py / (TILE_HEIGHT / 2) - px / (TILE_WIDTH / 2)) / 2;
+  return { x: Math.round(gx), z: Math.round(gz) };
+}
+
+/**
  * Dessine le sol (damier d'herbe) et les rochers sur les cases bloquées.
  * Statique : construit une seule fois, jamais mis à jour.
  */
@@ -92,6 +104,27 @@ export function createPlayerView(): Container {
   body.roundRect(-9, -26, 18, 26, 6).fill(PLAYER_DARK);
   body.roundRect(-7, -24, 14, 22, 5).fill(PLAYER_COLOR);
   body.circle(0, -31, 8).fill(PLAYER_DARK);
+  body.circle(0, -31, 7).fill(PLAYER_HEAD);
+
+  view.addChild(shadow, body);
+  return view;
+}
+
+/**
+ * Vue d'un PNJ : même silhouette que le joueur, teinte fournie par la
+ * donnée (NpcDef.color) — un PNJ reste une entité « grid + view », le
+ * système de rendu ne fait aucune différence entre joueur et PNJ.
+ */
+export function createNpcView(color: number): Container {
+  const view = new Container();
+
+  const shadow = new Graphics();
+  shadow.ellipse(0, 2, 13, 5).fill({ color: SHADOW_COLOR, alpha: 0.3 });
+
+  const body = new Graphics();
+  body.roundRect(-9, -26, 18, 26, 6).fill(color);
+  body.roundRect(-7, -24, 14, 22, 5).fill({ color, alpha: 0.75 });
+  body.circle(0, -31, 8).fill(color);
   body.circle(0, -31, 7).fill(PLAYER_HEAD);
 
   view.addChild(shadow, body);

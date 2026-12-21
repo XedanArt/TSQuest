@@ -2,7 +2,7 @@
 
 ```
 TSQuest/
-├── index.html                  HUD + hint DOM, point d'entrée Vite
+├── index.html                  HUD + dialogue + bouton DOM, point d'entrée Vite
 ├── package.json                Dépendances + scripts npm
 ├── tsconfig.json               TypeScript strict
 ├── vite.config.ts              base "./" pour un build portable
@@ -15,18 +15,26 @@ TSQuest/
     ├── main.ts                 bootstrap : Pixi, ticker, ordre des systèmes
     ├── game/
     │   ├── config.ts           constantes (grille, tuiles, seed, palette)
-    │   ├── types.ts            GridPos + composants ECS
+    │   ├── types.ts            GridPos + composants ECS (dont path)
     │   ├── rng.ts              mulberry32 (déterministe)
     │   ├── map.ts              TileMap, génération, isWalkable
+    │   ├── pathfinding.ts      A* 4-voisinage (heuristique Manhattan)
+    │   ├── occupancy.ts         occupation des cases (PNJ) — Set<number>
+    │   ├── npcs.ts             définitions + placement des PNJ
+    │   ├── save.ts             sauvegarde localStorage (seed + position)
     │   └── world.ts            GameWorld (miniplex), PlayerEntity, createPlayer
     ├── input/
-    │   └── keyboard.ts         état clavier (isDown/wasPressed/endFrame)
+    │   ├── keyboard.ts         état clavier (isDown/wasPressed/endFrame)
+    │   └── mouse.ts            clic canvas → callback (conversion déléguée)
     ├── systems/
-    │   ├── movement.ts         pas sur grille + mapping clavier → axes iso
+    │   ├── movement.ts         progression sur grille : chemin A* puis clavier
+    │   ├── interaction.ts      router des clics : dialogue / PNJ / déplacement
+    │   ├── dialogue.ts         boîte de dialogue DOM (Espace/Entrée/E/Échap)
+    │   ├── marker.ts           marqueur de cible pulsant + flash rouge
     │   ├── render.ts           interpolation grid→écran, tri en profondeur
     │   └── hud.ts              mise à jour DOM conditionnelle
     └── render/
-        └── iso.ts              projection 2:1, sol, rochers, sprite joueur
+        └── iso.ts              projection 2:1, sol, rochers, sprites, screenToGrid
 ```
 
 ## Où ajouter quoi ?
@@ -38,3 +46,5 @@ TSQuest/
 | Tailles, couleurs, rythme | `src/game/config.ts` |
 | Rendu (sprites, camera) | `src/render/iso.ts`, `src/systems/render.ts` |
 | UI (dialogues, inventaire) | `index.html` + nouveau système HUD |
+| Nouveau PNJ | table dans `src/game/npcs.ts` (données pures) |
+| Nouvelle règle de blocage | prédicat `isFree` dans `main.ts` (une seule définition) |

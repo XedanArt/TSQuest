@@ -42,13 +42,60 @@
         pointer-events: none;
         text-align: center;
       }
+      /* Boîte de dialogue : bas-centre, au-dessus du hint.
+         pointer-events:none → les clics traversent vers le canvas,
+         qui pilote l'avancement via interaction.ts. */
+      #dialogue {
+        position: fixed;
+        bottom: 60px;
+        left: 50%;
+        transform: translateX(-50%);
+        width: min(560px, 90vw);
+        color: #e8e8f0;
+        font: 14px/1.5 "Consolas", "Menlo", monospace;
+        background: rgba(10, 12, 30, 0.85);
+        border: 1px solid rgba(255, 255, 255, 0.2);
+        border-radius: 10px;
+        padding: 12px 16px;
+        box-sizing: border-box;
+        pointer-events: none;
+        display: none;
+      }
+      #dialogue .dialogue-name {
+        font-weight: bold;
+        color: #7cfc8a;
+        margin-bottom: 4px;
+      }
+      #dialogue .dialogue-footer {
+        margin-top: 8px;
+        color: #b9bdd8;
+        font-size: 12px;
+      }
+      #new-game {
+        position: fixed;
+        top: 12px;
+        right: 12px;
+        color: #e8e8f0;
+        font: 13px/1 "Consolas", "Menlo", monospace;
+        background: rgba(10, 12, 30, 0.6);
+        border: 1px solid rgba(255, 255, 255, 0.12);
+        border-radius: 8px;
+        padding: 8px 12px;
+        cursor: pointer;
+        pointer-events: auto;
+      }
+      #new-game:hover {
+        border-color: rgba(255, 255, 255, 0.4);
+      }
     </style>
   </head>
   <body>
     <div id="app"></div>
     <div id="hud"></div>
+    <div id="dialogue"></div>
+    <button id="new-game">Nouvelle partie</button>
     <div id="hint">
-      ZQSD / WASD / flèches : se déplacer case par case (les 4 touches pilotent les 4 directions isométriques ↖ ↗ ↙ ↘)
+      Clic : se déplacer ou parler à un PNJ · ZQSD/WASD/flèches : déplacement confort · Espace/Entrée/E : avance le dialogue · Échap : ferme
     </div>
     <script type="module" src="/src/main.ts"></script>
   </body>

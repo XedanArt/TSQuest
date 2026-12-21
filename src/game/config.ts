@@ -32,3 +32,5 @@ export const PLAYER_COLOR = 0xf2a03d;
 export const PLAYER_DARK = 0xc97f22;
 export const PLAYER_HEAD = 0xf2c9a0;
 export const SHADOW_COLOR = 0x000000;
+export const TARGET_COLOR = 0x7cfc8a;
+export const FLASH_COLOR = 0xff5555;

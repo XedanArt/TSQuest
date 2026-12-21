@@ -12,13 +12,13 @@
 - [x] HUD DOM (position du joueur)
 - [x] Build de production vérifié
 
-## P1 — Le monde vit un peu
+## P1 — Le monde vit un peu ✅ (fait)
 
-- [ ] Clic-déplacer : pathfinding A* sur la grille, chemin affiché
-- [ ] NPCs (entités statiques avec vue), détection d'adjacence
-- [ ] Dialogues simples (boîte de dialogue DOM, données en tables TS)
-- [ ] Sauvegarde locale (position + état, via `localStorage`)
-- [ ] Blocage propre : but de case, collision avec NPCs
+- [x] Clic-déplacer : pathfinding A* sur la grille (`game/pathfinding.ts`), marqueur de cible
+- [x] NPCs (entités statiques avec vue), détection d'adjacence (Manhattan = 1)
+- [x] Dialogues simples (boîte de dialogue DOM, données en tables TS)
+- [x] Sauvegarde locale (seed + position, via `localStorage`, auto à chaque case)
+- [x] Blocage propre : cases hors carte ignorées, cases occupées inaccessibles (flash rouge)
 
 ## P2 — Le RPG
 
@@ -31,7 +31,7 @@
 ## P3 — Polish et contenu
 
 - [ ] Spritesheets animées (marche, idle, attaque) et découpage de tuiles
-- [ ] Effets visuels : ombres, particules, sortelement
+- [ ] Effets visuels : ombres, particules, sorts élémentaires
 - [ ] Chemin animé des projectiles, flottants de dégâts
 - [ ] Camera qui suit le joueur avec marge (scroll de map)
 - [ ] Sons d'ambiance par biome

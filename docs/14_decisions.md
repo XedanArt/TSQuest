@@ -38,3 +38,9 @@ Format léger : contexte → décision → conséquences. Numérotées, on n'eff
 - **Contexte** : génération de map et (plus tard) combat doivent être reproductibles.
 - **Décision** : un seul RNG seedé dans `src/game/rng.ts`, jamais `Math.random()` dans la logique.
 - **Conséquences** : maps identiques au même seed, tests reproductibles, sauvegarde du seed possible.
+
+## ADR-007 — Clic-déplacer comme contrôle principal (P1)
+
+- **Contexte** : le contrôle actuel est clavier (ZQSD/WASD/flèches) ; Dofus se joue intégralement à la souris.
+- **Décision** : le clic devient le mode de déplacement principal : clic → conversion écran→grille → A* sur la grille → le joueur suit le chemin case par case. Le clavier est conservé en confort/secondaire (utile pour le dev et les tests), sans conflit : un clic en cours de marche remplace simplement la destination.
+- **Conséquences** : l'input souris rejoint l'input clavier comme source d'intention de déplacement ; la logique « un pas à la fois » (movement.ts) reste unique — peu importe la source, le système de mouvement est identique ; le pathfinding A* devient la pièce maîtresse de la P1.

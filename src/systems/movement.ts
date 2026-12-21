@@ -2,16 +2,17 @@
  * Système de déplacement — logique pure (aucun DOM, aucun rendu).
  *
  * Principe « Dofus-like » : le personnage se déplace de case en case.
- * - une touche pressée déclenche un pas vers la case voisine si elle est
- *   praticable ;
- * - tant que la touche reste enfoncée, les pas s'enchaînent ;
- * - la progression de l'animation est stockée dans l'entité
- *   (`moveProgress`, de 0 à 1) ; le système de rendu s'en sert pour
- *   interpoler visuellement.
+ * DEUX sources d'ordre, UN SEUL canal de mouvement :
+ * - le clavier (confort) déclenche un pas vers la case voisine ;
+ * - le clic (principal, ADR-007) écrit un chemin dans `path` (via A*) ;
+ * - une touche directionnelle annule le chemin en cours : le clavier
+ *   reprend toujours la main.
+ * La progression de l'animation est stockée dans l'entité
+ * (`moveProgress`, de 0 à 1) ; le système de rendu s'en sert pour
+ * interpoler visuellement.
  */
 import { MOVE_DURATION } from "../game/config";
-import type { TileMap } from "../game/map";
-import { isWalkable } from "../game/map";
+import type { IsFree } from "../game/pathfinding";
 import type { PlayerEntity, System } from "../game/world";
 import { isDown } from "../input/keyboard";
 
@@ -47,7 +48,10 @@ function readDirection(): { x: number; z: number } | undefined {
   return undefined;
 }
 
-export function setupMovement(map: TileMap, player: PlayerEntity): System {
+export function setupMovement(
+  player: PlayerEntity,
+  isFree: IsFree,
+): System {
   return (world, dt) => {
     void world; // réservé aux futurs systèmes (collisions entre entités, etc.)
 
@@ -62,15 +66,41 @@ export function setupMovement(map: TileMap, player: PlayerEntity): System {
       }
     }
 
-    // 2. Un nouveau pas ne peut démarrer que si le personnage est immobile.
+    // 2. Une touche directionnelle annule un chemin clic et donne la main
+    //    au clavier (le clic n'est plus « prioritaire »).
+    const dir = readDirection();
+    if (dir !== undefined && player.path !== undefined) {
+      player.path = undefined;
+    }
+
+    // 3. Un nouveau pas ne peut démarrer que si le personnage est immobile.
     if (player.moveTarget !== undefined) return;
 
-    const dir = readDirection();
+    // 4. Consommation du chemin (clic-déplacer) : un pas par frame, au même
+    //    rythme que le clavier. Si une case du chemin devient inopinément
+    //    bloquée (futurs obstacles dynamiques), on abandonne le chemin.
+    if (player.path !== undefined) {
+      const next = player.path.length > 0 ? player.path[0] : undefined;
+      if (next === undefined) {
+        player.path = undefined; // chemin vidé : arrivé à destination
+        return;
+      }
+      player.path.shift();
+      if (isFree(next.x, next.z)) {
+        player.moveTarget = { ...next };
+        player.moveProgress = 0;
+      } else {
+        player.path = undefined;
+      }
+      return;
+    }
+
+    // 5. Déplacement clavier seul (confort secondaire).
     if (dir === undefined) return;
 
     const nx = player.grid.x + dir.x;
     const nz = player.grid.z + dir.z;
-    if (isWalkable(map, nx, nz)) {
+    if (isFree(nx, nz)) {
       player.moveTarget = { x: nx, z: nz };
       player.moveProgress = 0;
     }
