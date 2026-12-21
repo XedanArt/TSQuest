@@ -22,13 +22,14 @@ import { computeAvatar } from "./game/stats";
 import { createPlayer, createWorld, type GameWorld, type System } from "./game/world";
 import { setupKeyboard, endFrame } from "./input/keyboard";
 import { setupMouse } from "./input/mouse";
-import { setupCombatUi } from "./systems/combat_ui";
+import { setupCombatUi, type CombatUi } from "./systems/combat_ui";
 import { setupDialogue } from "./systems/dialogue";
 import { setupHud } from "./systems/hud";
 import { setupMarker } from "./systems/marker";
 import { setupMovement } from "./systems/movement";
 import { setupRender } from "./systems/render";
 import { setupClickHandler } from "./systems/interaction";
+import { createArena } from "./render/arena";
 import { chooseOrigine } from "./ui/origin_chooser";
 import {
   buildGround,
@@ -139,6 +140,10 @@ async function main(): Promise<void> {
 
   app.stage.addChild(scene);
 
+  // Arène de combat (P2) : scène Pixi parallèle à la scène monde. Pendant un
+  // combat, la scène monde est masquée et l'arène prend le relais.
+  const arena = createArena(app);
+
   // 4. Centrage de la carte : le centre de la grille est au centre de l'écran.
   const centerScene = (): void => {
     const c = gridToScreen((GRID_WIDTH - 1) / 2, (GRID_HEIGHT - 1) / 2);
@@ -159,11 +164,14 @@ async function main(): Promise<void> {
 
   // Fin de combat : victoire → l'ennemi quitte le monde et libère sa case ;
   // défaite → retour au centre (les PV ennemis sont conservés, limite v1).
-  const combatUi = setupCombatUi({
+  const baseCombatUi = setupCombatUi({
     panel: mustPresent<HTMLElement>("combat"),
     player,
     isFree,
+    onDamage: (cote, degats) => arena.frappe(cote, degats),
     onEnd: (result, foe) => {
+      arena.leave();      // détruit le contenu de l'arène et la masque
+      scene.visible = true; // restaure la scène monde
       if (result === "victoire") {
         const idx = foes.indexOf(foe);
         if (idx !== -1) foes.splice(idx, 1);
@@ -184,6 +192,16 @@ async function main(): Promise<void> {
       }
     },
   });
+
+  // Enveloppe du CombatUi : au début d'un combat, bascule vers l'arène.
+  const combatUi: CombatUi = {
+    isActive: () => baseCombatUi.isActive(),
+    start: (foe) => {
+      arena.enter({ nom: foe.foe.def.nom, couleur: foe.foe.def.couleur });
+      scene.visible = false;
+      baseCombatUi.start(foe);
+    },
+  };
 
   const onGridClick = setupClickHandler({
     map,

@@ -42,7 +42,8 @@ TSQuest/
     │   ├── render.ts           interpolation grid→écran, tri en profondeur
     │   └── hud.ts              mise à jour DOM conditionnelle
     └── render/
-        └── iso.ts              projection 2:1, sol, rochers, sprites, screenToGrid
+        ├── iso.ts              projection 2:1, sol, rochers, sprites, screenToGrid
+        └── arena.ts            scène Pixi dédiée aux combats (damier 9×9, secousses, dégâts flottants)
 ```
 
 ## Où ajouter quoi ?
@@ -53,7 +54,7 @@ TSQuest/
 | Nouvelle Origine | table `ORIGINES` dans `src/game/origines.ts` (+ cas `OrigineId`) |
 | Nouveau comportement | nouveau fichier dans `src/systems/` + branchement dans `main.ts` |
 | Tailles, couleurs, rythme | `src/game/config.ts` |
-| Rendu (sprites, camera) | `src/render/iso.ts`, `src/systems/render.ts` |
+| Rendu (sprites, camera) | `src/render/iso.ts`, `src/systems/render.ts`, `src/render/arena.ts` |
 | UI (dialogues, inventaire) | `index.html` + nouveau système HUD |
 | Nouveau PNJ | table dans `src/game/npcs.ts` (données pures) |
 | Nouvel ennemi | table `ENEMIES` dans `src/game/enemies.ts` (données pures) |

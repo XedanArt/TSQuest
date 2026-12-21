@@ -8,6 +8,11 @@
  * Flux : clic sur un ennemi adjacent (interaction.ts) → start(foe) →
  * le panneau s'affiche, le mouvement est bloqué (combat.isActive()) →
  * à la fin, bouton « Continuer » → onEnd(result, foe) côté main.ts.
+ *
+ * Mise en scène (P2) : en-tête avec les deux combattants (cartes nom +
+ * barre de PV, indicateurs de phase, pips de PA), boutons de sorts accentués
+ * par élément, log coloré. Le feedback des coups (arène Pixi) passe par
+ * deps.onDamage, calculé en comparant les PV avant/après chaque action.
  */
 import { FRAPPE, startCombat, type CombatResult, type CombatSession } from "../game/combat";
 import type { FoeEntity } from "../game/enemies";
@@ -25,6 +30,8 @@ export interface CombatUiDeps {
   isFree: IsFree;
   /** Appelé quand l'utilisateur clique « Continuer » après la fin du combat. */
   onEnd: (result: CombatResult, foe: FoeEntity) => void;
+  /** Feedback visuel (arène) : appelé quand des PV sont perdus. */
+  onDamage?: (cote: "joueur" | "ennemi", degats: number) => void;
 }
 
 export interface CombatUi {
@@ -40,21 +47,38 @@ let nbCombats = 0;
 export function setupCombatUi(deps: CombatUiDeps): CombatUi {
   const { panel, player } = deps;
 
-  // ── Structure statique du panneau (construite une seule fois) ─────────
+  // ── Structure du panneau (en-tête combattants / actions / log) ─────────
   panel.classList.add("combat-panel");
 
-  const titre = document.createElement("div");
-  titre.className = "combat-title";
-  titre.textContent = "Combat";
+  const entete = document.createElement("div");
+  entete.className = "combat-header";
 
-  const pvJoueurFill = barre("combat-bar-fill");
-  const pvEnnemiFill = barre("combat-bar-fill combat-bar-fill-foe");
-  const lignePv = etiquette("combat-pv");
-  const lignePvEnnemi = etiquette("combat-pv");
-  const lignePvEnnemiLabel = document.createElement("div");
-  lignePvEnnemiLabel.className = "combat-label";
-  const lignePa = document.createElement("div");
-  lignePa.className = "combat-pa";
+  // Carte ennemie (gauche) : nom, barre de PV, texte PV.
+  const carteEnnemi = document.createElement("div");
+  carteEnnemi.className = "combat-card";
+  const nomEnnemi = document.createElement("div");
+  nomEnnemi.className = "combat-card-nom combat-card-nom-foe";
+  const barreEnnemi = barre("combat-bar-fill combat-bar-fill-foe");
+  const textePvEnnemi = document.createElement("div");
+  textePvEnnemi.className = "combat-card-pv";
+  carteEnnemi.append(nomEnnemi, barreEnnemi.conteneur, textePvEnnemi);
+
+  // Indicateur de phase (centre) : « Votre tour » puis résultat.
+  const phase = document.createElement("div");
+  phase.className = "combat-phase";
+
+  // Carte joueur (droite) : nom, barre de PV, pips de PA.
+  const carteJoueur = document.createElement("div");
+  carteJoueur.className = "combat-card combat-card-droite";
+  const nomJoueur = document.createElement("div");
+  nomJoueur.className = "combat-card-nom combat-card-nom-joueur";
+  nomJoueur.textContent = "Vous";
+  const barreJoueur = barre("combat-bar-fill");
+  const pipsPa = document.createElement("div");
+  pipsPa.className = "combat-pa-pips";
+  carteJoueur.append(nomJoueur, barreJoueur.conteneur, pipsPa);
+
+  entete.append(carteEnnemi, phase, carteJoueur);
 
   const boutons = document.createElement("div");
   boutons.className = "combat-buttons";
@@ -63,11 +87,11 @@ export function setupCombatUi(deps: CombatUiDeps): CombatUi {
   log.className = "combat-log";
 
   const bContinuer = document.createElement("button");
-  bContinuer.className = "combat-btn";
+  bContinuer.className = "combat-btn combat-btn-continuer";
   bContinuer.textContent = "Continuer";
   bContinuer.hidden = true;
 
-  panel.append(titre, lignePvEnnemiLabel, pvEnnemiFill, lignePv, pvJoueurFill, lignePa, boutons, log, bContinuer);
+  panel.append(entete, boutons, log, bContinuer);
 
   // ── État courant ────────────────────────────────────────────────────────
   let session: CombatSession | null = null;
@@ -87,15 +111,25 @@ export function setupCombatUi(deps: CombatUiDeps): CombatUi {
     log.scrollTop = log.scrollHeight;
   }
 
-  /** Relit la session : barres, boutons, fin de combat. */
+  /** Pips de PA : un losange par point maximal, remplis = disponibles. */
+  function majPips(pa: number, paMax: number): void {
+    pipsPa.textContent = "";
+    for (let i = 0; i < paMax; i++) {
+      const pip = document.createElement("span");
+      pip.className = i < pa ? "pa-pip plein" : "pa-pip";
+      pipsPa.appendChild(pip);
+    }
+  }
+
+  /** Relit la session : barres, pips, boutons, phase, fin de combat. */
   function refresh(): void {
     if (session === null) return;
     const e = session.etat();
-    pvJoueurFill.style.width = `${Math.round((e.pvJoueur / e.pvMaxJoueur) * 100)}%`;
-    pvEnnemiFill.style.width = `${Math.round((e.pvEnnemi / Math.max(1, e.pvMaxEnnemi)) * 100)}%`;
-    lignePv.textContent = `Vous : ${e.pvJoueur}/${e.pvMaxJoueur} PV`;
-    lignePvEnnemi.textContent = `${foeCourant?.foe.def.nom ?? "Ennemi"} : ${e.pvEnnemi}/${e.pvMaxEnnemi} PV`;
-    lignePa.textContent = `PA : ${e.paJoueur}/${e.paMaxJoueur}`;
+    barreJoueur.remplissage.style.width = `${Math.round((e.pvJoueur / e.pvMaxJoueur) * 100)}%`;
+    barreEnnemi.remplissage.style.width = `${Math.round((e.pvEnnemi / Math.max(1, e.pvMaxEnnemi)) * 100)}%`;
+    textePvEnnemi.textContent = `${e.pvEnnemi}/${e.pvMaxEnnemi} PV`;
+    barreEnnemi.conteneur.setAttribute("title", `${foeCourant?.foe.def.nom ?? "Ennemi"} : ${e.pvEnnemi}/${e.pvMaxEnnemi} PV`);
+    majPips(e.paJoueur, e.paMaxJoueur);
 
     for (const { b, sort } of boutonsSorts) {
       b.disabled = fin !== null || !session.peutLancerSort(sort);
@@ -105,9 +139,28 @@ export function setupCombatUi(deps: CombatUiDeps): CombatUi {
 
     if (fin !== null && !finDeclaree) {
       finDeclaree = true;
+      phase.textContent = fin === "victoire" ? "🏆 Victoire !" : "💀 Défaite…";
+      phase.classList.add(fin === "victoire" ? "phase-victoire" : "phase-defaite");
       logLigne(fin === "victoire" ? "Victoire !" : "Défaite…");
       bContinuer.hidden = false;
     }
+  }
+
+  /**
+   * Exécute une action du moteur puis notifie le feedback (arène) si des PV
+   * ont baissé. Unique point d'entrée des actions : garantit que le retour
+   * visuel suit exactement l'état du moteur (pas de parsing du log).
+   */
+  function agir(execution: () => string[]): void {
+    if (session === null || fin !== null) return;
+    const avant = session.etat();
+    for (const l of execution()) logLigne(l);
+    const apres = session.etat();
+    if (deps.onDamage !== undefined) {
+      if (apres.pvEnnemi < avant.pvEnnemi) deps.onDamage("ennemi", avant.pvEnnemi - apres.pvEnnemi);
+      if (apres.pvJoueur < avant.pvJoueur) deps.onDamage("joueur", avant.pvJoueur - apres.pvJoueur);
+    }
+    refresh();
   }
 
   function terminerAffichage(): void {
@@ -121,11 +174,24 @@ export function setupCombatUi(deps: CombatUiDeps): CombatUi {
     boutonsSorts = [];
     bFrappe = null;
     bFin = null;
+    phase.classList.remove("phase-victoire", "phase-defaite");
     panel.classList.remove("visible");
+    document.getElementById("hint")?.classList.remove("cache");
     if (result !== null && foe !== null) deps.onEnd(result, foe);
   }
 
   bContinuer.addEventListener("click", terminerAffichage);
+
+  /** Tooltip complet d'un sort : effet, coût, portée, zone, voie. */
+  function infoBulleSort(sort: Sort): string {
+    const portee =
+      sort.porteeMin === sort.porteeMax
+        ? `portée ${sort.porteeMin}`
+        : `portée ${sort.porteeMin}–${sort.porteeMax}`;
+    const zone = sort.zone > 0 ? ` · zone ${sort.zone}` : "";
+    const voie = sort.voie !== null ? ` · Voie : ${sort.voie}` : "";
+    return `${sort.effet} — ${sort.coutPA} PA · ${portee}${zone}${voie}`;
+  }
 
   // ── API publique ────────────────────────────────────────────────────────
   function start(foe: FoeEntity): void {
@@ -137,9 +203,10 @@ export function setupCombatUi(deps: CombatUiDeps): CombatUi {
     finDeclaree = false;
     foeCourant = foe;
     log.textContent = "";
-    titre.textContent = foe.foe.def.nom;
-    lignePvEnnemiLabel.textContent = foe.foe.def.nom;
+    nomEnnemi.textContent = foe.foe.def.nom;
+    phase.textContent = "⚔️ Votre tour";
     bContinuer.hidden = true;
+    document.getElementById("hint")?.classList.add("cache");
 
     // rng dédiée au combat : déterministe et reproductible (ADR).
     const rng = mulberry32((0xc0ffee + nbCombats * 0x9e37) >>> 0);
@@ -155,19 +222,16 @@ export function setupCombatUi(deps: CombatUiDeps): CombatUi {
       },
     });
 
-    // Boutons des sorts de l'Origine du joueur.
+    // Boutons des sorts de l'Origine du joueur (accent par élément via CSS).
     boutons.textContent = "";
     boutonsSorts = [];
     for (const sort of sortsDeOrigine(player.avatar!.origineId)) {
       const b = document.createElement("button");
       b.className = "combat-btn";
+      b.dataset.element = sort.element;
       b.textContent = `${sort.nom} (${sort.coutPA} PA)`;
-      b.title = sort.effet;
-      b.addEventListener("click", () => {
-        if (session === null || fin !== null) return;
-        for (const l of session.lancerSort(sort)) logLigne(l);
-        refresh();
-      });
+      b.title = infoBulleSort(sort);
+      b.addEventListener("click", () => agir(() => session!.lancerSort(sort)));
       boutons.appendChild(b);
       boutonsSorts.push({ b, sort });
     }
@@ -175,21 +239,14 @@ export function setupCombatUi(deps: CombatUiDeps): CombatUi {
     // Frappe + fin du tour.
     bFrappe = document.createElement("button");
     bFrappe.className = "combat-btn";
+    bFrappe.dataset.element = "neutre";
     bFrappe.textContent = `${FRAPPE.nom} (${FRAPPE.coutPA} PA)`;
     bFrappe.title = "Attaque basique neutre, portée 0-1 case.";
-    bFrappe.addEventListener("click", () => {
-      if (session === null || fin !== null) return;
-      for (const l of session.frappe()) logLigne(l);
-      refresh();
-    });
+    bFrappe.addEventListener("click", () => agir(() => session!.frappe()));
     bFin = document.createElement("button");
     bFin.className = "combat-btn combat-btn-fin";
     bFin.textContent = "Fin du tour";
-    bFin.addEventListener("click", () => {
-      if (session === null || fin !== null) return;
-      for (const l of session.finDuTour()) logLigne(l);
-      refresh();
-    });
+    bFin.addEventListener("click", () => agir(() => session!.finDuTour()));
     boutons.append(bFrappe, bFin);
 
     panel.classList.add("visible");
@@ -204,19 +261,12 @@ export function setupCombatUi(deps: CombatUiDeps): CombatUi {
 }
 
 /** Barre de PV (conteneur + remplissage). */
-function barre(classe: string): HTMLDivElement {
+function barre(classe: string): { conteneur: HTMLDivElement; remplissage: HTMLDivElement } {
   const conteneur = document.createElement("div");
   conteneur.className = "combat-bar";
   const remplissage = document.createElement("div");
   remplissage.className = classe;
   remplissage.style.width = "100%";
   conteneur.appendChild(remplissage);
-  return remplissage;
-}
-
-/** Petite ligne de texte (labels PV). */
-function etiquette(classe: string): HTMLDivElement {
-  const div = document.createElement("div");
-  div.className = classe;
-  return div;
+  return { conteneur, remplissage };
 }

@@ -113,23 +113,60 @@ le spawn, l'IA et le panneau suivent les données.
 ## L'UI (`combat_ui.ts` + CSS dans `index.html`)
 
 - Panneau DOM `#combat`, pur HTML/CSS (cohérent avec ADR-005 : l'UI ne passe
-  pas par Pixi).
+  pas par Pixi). Position : **bas-centre** (largeur `min(760px, écran)`).
+- En-tête flex : carte ennemie (nom + barre rouge + texte PV) | phase centrale
+  (« ⚔️ Votre tour », puis « 🏆 Victoire ! » / « 💀 Défaite… ») | carte joueur
+  (« Vous » + barre verte + **pips de PA** : losanges CSS `rotate(45deg)`,
+  remplis = disponibles).
+- Boutons de sorts accentués par élément (`data-element` → bordure gauche
+  colorée : feu/air/eau/terre/neutre) ; tooltip natif via `title` :
+  effet, coût PA, portée, zone, Voie.
+- Toutes les actions passent par le helper privé `agir()` : capture les PV
+  avant/après l'action et notifie `deps.onDamage` si des PV ont baissé —
+  c'est le SEUL point de sortie du feedback visuel (pas de parsing du log).
 - `refresh()` relit `session.etat()` après chaque action : barres de PV en %,
-  boutons activés/désactivés selon `peutLancerSort` / `peutFrapper`.
+  pips de PA, boutons activés/désactivés selon `peutLancerSort` / `peutFrapper`.
 - Log limité à 40 lignes (les plus anciennes décalées).
-- rng **dedicated par combat** : `mulberry32((0xc0ffee + n*0x9e37) >>> 0)` —
+- rng **dédié par combat** : `mulberry32((0xc0ffee + n*0x9e37) >>> 0)` —
   chaque combat est reproductible et indépendant du RNG de la map.
+- La barre d'aide `#hint` est masquée pendant le combat (classe `.cache`)
+  car le panneau occupe la même place.
 - `isActive()` est consommé par `main.ts` pour geler le mouvement
   (`setupMovement(player, isFree, blocked)`).
+
+## L'arène (`src/render/arena.ts`)
+
+Scène Pixi **parallèle** à la scène monde (même `app.stage`, autre container
+root, `visible=false` par défaut). Elle ne touche jamais aux vues du monde :
+ce sont de **nouvelles instances** de sprites (leçon du bug ECS orphelin —
+un seul parent possible par vue).
+
+- API : `createArena(app)` → `{ enter(foe), leave(), frappe(cote, degats), isVisible() }`.
+- Sol damier « pierre » 9×9 dessiné via `gridToScreen` d'iso.ts ; recentré au
+  resize comme la scène monde.
+- Combattants symétriques par rapport au centre (joueur à gauche, créature à
+  droite, même rangée écran).
+- `frappe()` : secousse sinusoïdale 220 ms + burst rouge (cercle Graphics
+  scale 1→6, alpha fade) + texte de dégâts `-N` qui monte (rAF autonome,
+  indépendant du ticker Pixi).
+- `leave()` détruit tous les children (`destroy({children:true})`) avant de
+  masquer le root : pas de fuite de textures entre deux combats.
+- Le moteur de combat (PV, grille, occupancy) n'est PAS dupliqué : l'arène
+  n'est qu'un habillage visuel de la même `CombatSession`.
 
 ## Câblage (`main.ts`)
 
 1. Spawn des ennemis après les PNJ (`createFoeSpawns`), entités miniplex avec
    composant `foe`.
-2. `combatUi = setupCombatUi({ panel, player, isFree, onEnd })`.
-3. `interaction.ts` route le clic sur un ennemi vers `combatUi.start(foe)`
+2. `baseCombatUi = setupCombatUi({ panel, player, isFree, onDamage, onEnd })` ;
+   `onDamage: (cote, degats) => arena.frappe(cote, degats)`.
+3. Enveloppe `combatUi: CombatUi` dans `main.ts` : `start(foe)` appelle d'abord
+   `arena.enter(...)` puis masque la scène monde (`scene.visible = false`) ;
+   `onEnd` fait `arena.leave()` + `scene.visible = true` avant le traitement
+   victoire/défaite.
+4. `interaction.ts` route le clic sur un ennemi vers `combatUi.start(foe)`
    (seulement si adjacent, comme pour les PNJ).
-4. `onEnd` : victoire → l'ennemi est retiré du monde et sa case libérée ;
+5. `onEnd` : victoire → l'ennemi est retiré du monde et sa case libérée ;
    défaite → `avatar.pv = avatar.pvMax`.
 
 ## Pistes d'évolution (quand on sortira de la tranche)
