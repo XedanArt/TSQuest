@@ -22,7 +22,22 @@ Ouvrir la console développeur (F12). Causes typiques :
 
 - `app.init()` non awaité → Pixi 8 exige l'attente de l'init avant tout `addChild` ;
 - élément DOM absent (`#app`, `#hud`) → `mustPresent` lève une erreur explicite ;
-- WebGL désactivé dans le navigateur.
+- WebGL désactivé dans le navigateur ;
+- **élément DOM construit en JS mais jamais rattaché au document** → voir l'étude de cas ci-dessous.
+
+### Étude de cas : modal d'origine invisible (21.12.2026)
+
+**Symptômes** : page quasi noire (fond `#creation` à 92 % d'opacité couvrant tout), HUD/hint estompés derrière, rien cliquable, aucune erreur JS, aucune bannière rouge.
+
+**Cause racine** : `src/ui/origin_chooser.ts` construisait le panneau + les 6 cartes en mémoire (`document.createElement`) mais **oubliait `el.appendChild(panel)`**. Le contenu était orphelin du DOM : invisible et non cliquable, sans aucune erreur (le JS s'exécutait « correctement »).
+
+**Diagnostic** (sans console développeur, dans l'aperçu intégré Bionic) : marqueurs provisoires sur `document.title` à chaque étape de `main()` (« boot » → « init OK » → « modal affichée » → …). Le titre figé à une étape précisait exactement où le code attendait un événement (ici, le clic sur une carte jamais visible).
+
+**Leçons à retenir** :
+
+1. Tout élément créé via `createElement` doit être **rattaché au document** (`appendChild`) pour exister à l'écran — un oubli ne lève aucune erreur.
+2. En l'absence de console, le **titre d'onglet est un canal de diagnostic fiable** : tracer son évolution permet de localiser un blocage.
+3. Un `await` sur une promesse résolue par un événement utilisateur (clic) gèle la suite du boot : si un écran modal n'apparaît pas, tout le reste du jeu reste en attente sans erreur.
 
 ## Le build passe en dev mais casse en prod
 

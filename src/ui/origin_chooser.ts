@@ -47,6 +47,7 @@ export function chooseOrigine(): Promise<OrigineId> {
   grid.className = "origin-grid";
   panel.appendChild(grid);
 
+  el.appendChild(panel);
   return new Promise<OrigineId>((resolve) => {
     for (const origine of ORIGINES) {
       const card = document.createElement("button");

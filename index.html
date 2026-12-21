@@ -163,7 +163,43 @@
         border-top: 1px solid rgba(255, 255, 255, 0.1);
         padding-top: 6px;
       }
+      /* Bandeau d'erreur JS : visible à l'écran même sans console
+         développeur (utile dans l'aperçu intégré). */
+      #fatal {
+        position: fixed;
+        top: 50%;
+        left: 50%;
+        transform: translate(-50%, -50%);
+        max-width: 80vw;
+        max-height: 60vh;
+        overflow: auto;
+        color: #ff9a9a;
+        background: rgba(40, 8, 12, 0.95);
+        border: 1px solid #a33;
+        border-radius: 10px;
+        padding: 16px 20px;
+        font: 13px/1.5 "Consolas", "Menlo", monospace;
+        white-space: pre-wrap;
+        z-index: 99;
+      }
     </style>
+    <script>
+      window.addEventListener("error", (e) =>
+        showFatal(e.message + " (" + (e.filename || "?") + ":" + e.lineno + ")")
+      );
+      window.addEventListener("unhandledrejection", (e) =>
+        showFatal(String((e.reason && e.reason.stack) || e.reason))
+      );
+      function showFatal(msg) {
+        let b = document.getElementById("fatal");
+        if (!b) {
+          b = document.createElement("div");
+          b.id = "fatal";
+          document.body.appendChild(b);
+        }
+        b.textContent += msg + "\n";
+      }
+    </script>
   </head>
   <body>
     <div id="app"></div>

@@ -60,7 +60,8 @@ async function main(): Promise<void> {
   // affiche le choix d'origine (modal DOM) et on attend la décision.
   // Une sauvegarde P1 (sans champ origine) déclanche aussi le choix.
   const savedOrigine = getOrigine(save?.origine);
-  const origineId: OrigineId = savedOrigine !== undefined ? savedOrigine.id : await chooseOrigine();
+  const origineId: OrigineId =
+    savedOrigine !== undefined ? savedOrigine.id : await chooseOrigine();
 
   const map = createTileMap(seed);
   const world: GameWorld = createWorld();
@@ -182,6 +183,7 @@ async function main(): Promise<void> {
     for (const system of systems) system(world, dt);
     endFrame();
   });
+  document.title = "TSQuest — jeu lancé";
 }
 
 void main();
