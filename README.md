@@ -51,12 +51,13 @@ src/
     └── iso.ts            Projection 2:1, sol, rochers, sprite joueur
 ```
 
-Le principe ECS : chaque système est une fonction `(world, dt) => void`, exécutée une fois par frame dans `main.ts`. Les entités ne sont que des dictionnaires de composants. Plus de détails dans [docs/20_comment_ca_marche.md](docs/20_comment_ca_marche.md).
+Le principe ECS : chaque système est une fonction `(world, dt) => void`, exécutée une fois par frame dans `main.ts`. Les entités ne sont que des dictionnaires de composants. Plus de détails dans [docs/02_architecture.md](docs/02_architecture.md) et [docs/17_onboarding.md](docs/17_onboarding.md).
 
 ## Documentation
 
-- [docs/README.md](docs/README.md) — index de la doc
-- [docs/10_roadmap.md](docs/10_roadmap.md) — roadmap P0 → P3
-- [docs/11_decisions.md](docs/11_decisions.md) — décisions d'architecture (ADR)
-- [docs/20_comment_ca_marche.md](docs/20_comment_ca_marche.md) — explication pédagogique, couche par couche
+- [docs/README.md](docs/README.md) — index complet + convention de maintenance
+- [docs/00_overview.md](docs/00_overview.md) — vue d'ensemble et tableau de lecture
+- [docs/17_onboarding.md](docs/17_onboarding.md) — guide pédagogique débutant/junior, couche par couche
+- [docs/13_roadmap.md](docs/13_roadmap.md) — roadmap P0 → P3
+- [docs/14_decisions.md](docs/14_decisions.md) — décisions d'architecture (ADR)
 - [docs/changelogs/](docs/changelogs/) — journal des sessions
