@@ -6,6 +6,7 @@
  * - les composants sont des données pures (pas de méthodes, pas de rendu) ;
  * - les systèmes (src/systems) lisent et écrivent ces données à chaque frame.
  */
+import type { AvatarState } from "./stats";
 
 /** Position sur la grille. Coordonnées logiques : pas de flottants ici. */
 export interface GridPos {
@@ -29,6 +30,11 @@ export interface Components {
   path?: GridPos[];
   /** Pont vers le rendu : l'objet visuel, opaque pour la logique (voir src/render). */
   view?: { object: unknown };
+  /**
+   * Stats de l'avatar (P2) : présent uniquement sur le joueur.
+   * Données pures calculées depuis l'Origine (voir src/game/stats.ts).
+   */
+  avatar?: AvatarState;
 }
 
 /** Une entité du jeu est simplement un objet « Components ». */

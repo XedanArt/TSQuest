@@ -31,6 +31,8 @@ Documentation du projet **TSQuest** (RPG type Dofus-like, TypeScript sans moteur
 | 15 | [15_save_and_determinism.md](15_save_and_determinism.md) | Déterminisme, future sauvegarde |
 | 16 | [16_user_flows.md](16_user_flows.md) | Contrôles et parcours joueur |
 | 17 | [17_onboarding.md](17_onboarding.md) | Guide pédagogique complet, couche par couche |
+| 18 | [18_stats_classes.md](18_stats_classes.md) | Stats, AvatarState, formules, sauvegarde |
+| 19 | [19_origines.md](19_origines.md) | Catalogue des Origines (lore Vesper → code) |
 
 ## Convention de maintenance (à respecter à chaque session)
 

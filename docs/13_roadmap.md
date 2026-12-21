@@ -22,8 +22,9 @@
 
 ## P2 — Le RPG
 
-- [ ] Combat tour par tour type Dofus (initiateur, PM/PA, portsée, ligne de vue)
-- [ ] Classes et stats (PV, PM, PA, dégâts, résistances)
+- [x] Classes et stats (PV, PM, PA, dégâts, résistances) — voir docs/18 + docs/19
+- [ ] Sorts (talents signature par origine, voies en P2+)
+- [ ] Combat tour par tour type Dofus (initiateur, PM/PA, portée, ligne de vue)
 - [ ] Inventaire et objets (données ECS + UI DOM)
 - [ ] Multi-maps : transitions, coordonnées globales ↔ locales
 - [ ] Audio : pas, clics UI, boucle musicale par map (Howler.js ou Web Audio direct)

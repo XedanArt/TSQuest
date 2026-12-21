@@ -6,14 +6,16 @@ Tout ce qui est aléatoire passe par `mulberry32` seedé (`src/game/rng.ts`) ; `
 
 Propriété acquise : **même seed ⇒ même carte ⇒ même partie** (tant que les systèmes restent déterministes — ce qui est le cas tant que tout dépend de `dt` borné et de l'input, jamais du temps réel absolu).
 
-## Ce que la sauvegarde P1 stockera
+## Ce que la sauvegarde stocke
 
 Grâce au déterminisme, une sauvegarde minimaliste suffit :
 
 ```ts
-// localStorage, une clé par slot
-{ seed: number, playerGrid: { x: number, z: number }, … }
+// localStorage, une clé par slot (tsquest:save:v1)
+{ seed: number, x: number, z: number, origine?: string }
 ```
+
+`origine` (P2) est **optionnel** : une sauvegarde P1 reste valide et le jeu redemande le choix d'origine au boot.
 
 La carte n'a pas besoin d'être sérialisée : elle se régénère à l'identique depuis le seed. Les futurs états de jeu (quêtes, inventaire) seront ajoutés à cette structure.
 

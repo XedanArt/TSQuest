@@ -10,10 +10,12 @@
  */
 import { Application, Container } from "pixi.js";
 import { BG_COLOR, GRID_HEIGHT, GRID_WIDTH, WORLD_SEED } from "./game/config";
+import { getOrigine, requireOrigine, type OrigineId } from "./game/origines";
 import { createTileMap, isWalkable } from "./game/map";
 import { createNpcs, placeNpcs } from "./game/npcs";
 import { createOccupancy } from "./game/occupancy";
 import { clearSave, loadGame, saveGame } from "./game/save";
+import { computeAvatar } from "./game/stats";
 import { createPlayer, createWorld, type GameWorld, type System } from "./game/world";
 import { setupKeyboard, endFrame } from "./input/keyboard";
 import { setupMouse } from "./input/mouse";
@@ -23,6 +25,7 @@ import { setupMarker } from "./systems/marker";
 import { setupMovement } from "./systems/movement";
 import { setupRender } from "./systems/render";
 import { setupClickHandler } from "./systems/interaction";
+import { chooseOrigine } from "./ui/origin_chooser";
 import {
   buildGround,
   createNpcView,
@@ -53,6 +56,12 @@ async function main(): Promise<void> {
   const save = loadGame();
   let seed = save?.seed ?? WORLD_SEED;
 
+  // Origine du joueur (P2) : celle de la sauvegarde si valide, sinon on
+  // affiche le choix d'origine (modal DOM) et on attend la décision.
+  // Une sauvegarde P1 (sans champ origine) déclanche aussi le choix.
+  const savedOrigine = getOrigine(save?.origine);
+  const origineId: OrigineId = savedOrigine !== undefined ? savedOrigine.id : await chooseOrigine();
+
   const map = createTileMap(seed);
   const world: GameWorld = createWorld();
   const occupancy = createOccupancy(map);
@@ -60,6 +69,7 @@ async function main(): Promise<void> {
   placeNpcs(map, occupancy, npcs);
 
   const player = createPlayer();
+  player.avatar = computeAvatar(requireOrigine(origineId), 1);
   world.add(player);
 
   // Reprise de la sauvegarde : position valide (dans la carte, praticable,
@@ -134,7 +144,7 @@ async function main(): Promise<void> {
     const key = `${player.grid.x},${player.grid.z}`;
     if (key !== lastSavedKey) {
       lastSavedKey = key;
-      saveGame({ seed, x: player.grid.x, z: player.grid.z });
+      saveGame({ seed, x: player.grid.x, z: player.grid.z, origine: player.avatar?.origineId });
     }
   };
 
@@ -149,6 +159,11 @@ async function main(): Promise<void> {
     player.path = undefined;
     dialogue.api.close();
     lastSavedKey = "";
+    // Nouveau choix d'origine : l'avatar est recalculé puis sauvegardé.
+    void chooseOrigine().then((id) => {
+      player.avatar = computeAvatar(requireOrigine(id), 1);
+      saveGame({ seed, x: player.grid.x, z: player.grid.z, origine: id });
+    });
   });
 
   // 9. Boucle de jeu : systèmes exécutés dans l'ordre.

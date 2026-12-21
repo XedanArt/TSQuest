@@ -15,7 +15,9 @@ TSQuest/
     ├── main.ts                 bootstrap : Pixi, ticker, ordre des systèmes
     ├── game/
     │   ├── config.ts           constantes (grille, tuiles, seed, palette)
-    │   ├── types.ts            GridPos + composants ECS (dont path)
+    │   ├── origines.ts         catalogue des 6 Origines (données pures, lore Vesper)
+    │   ├── stats.ts            AvatarState + formules (computeAvatar, dégâts, crit)
+    │   ├── types.ts            GridPos + composants ECS (dont path, avatar)
     │   ├── rng.ts              mulberry32 (déterministe)
     │   ├── map.ts              TileMap, génération, isWalkable
     │   ├── pathfinding.ts      A* 4-voisinage (heuristique Manhattan)
@@ -26,6 +28,8 @@ TSQuest/
     ├── input/
     │   ├── keyboard.ts         état clavier (isDown/wasPressed/endFrame)
     │   └── mouse.ts            clic canvas → callback (conversion déléguée)
+    ├── ui/
+    │   └── origin_chooser.ts   écran de choix d'origine (DOM, modal one-shot)
     ├── systems/
     │   ├── movement.ts         progression sur grille : chemin A* puis clavier
     │   ├── interaction.ts      router des clics : dialogue / PNJ / déplacement
@@ -42,6 +46,7 @@ TSQuest/
 | Besoin | Fichier(s) |
 |---|---|
 | Nouvelle donnée (hp, mana…) | `src/game/types.ts`, puis `src/game/world.ts` |
+| Nouvelle Origine | table `ORIGINES` dans `src/game/origines.ts` (+ cas `OrigineId`) |
 | Nouveau comportement | nouveau fichier dans `src/systems/` + branchement dans `main.ts` |
 | Tailles, couleurs, rythme | `src/game/config.ts` |
 | Rendu (sprites, camera) | `src/render/iso.ts`, `src/systems/render.ts` |

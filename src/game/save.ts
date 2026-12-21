@@ -17,6 +17,11 @@ export interface SaveData {
   /** Position du joueur sur la grille. */
   x: number;
   z: number;
+  /**
+   * Origine choisie (P2). Optionnel : une sauvegarde P1 (sans ce champ)
+   * reste valide — le joueur choisit son origine au prochain lancement.
+   */
+  origine?: string;
 }
 
 const SAVE_KEY = "tsquest:save:v1";
@@ -45,11 +50,12 @@ export function loadGame(): SaveData | null {
       typeof data.z !== "number" ||
       !Number.isFinite(data.seed) ||
       !Number.isInteger(data.x) ||
-      !Number.isInteger(data.z)
+      !Number.isInteger(data.z) ||
+      (data.origine !== undefined && typeof data.origine !== "string")
     ) {
       return null;
     }
-    return { seed: data.seed, x: data.x, z: data.z };
+    return { seed: data.seed, x: data.x, z: data.z, origine: data.origine };
   } catch {
     return null;
   }
