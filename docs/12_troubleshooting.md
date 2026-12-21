@@ -47,6 +47,14 @@ Toujours tester `npm run build` + `npm run preview`. Les pièges classiques : im
 
 Vérifier que le seed est bien passé à `createTileMap` (et non capturé avant), et que le HMR n'a pas gardé un module en cache — un refresh complet (Ctrl+Maj+R) règle 90 % des cas.
 
+## Crash en fin de combat : « Cannot read properties of null (reading 'set') »
+
+**Symptôme** : `Uncaught TypeError: Cannot read properties of null (reading 'set')` à la fin d'un combat (victoire).
+
+**Cause** (corrigé le 21.12.2026, commit P2) : quand une créature mourait, on détruisait sa vue Pixi mais son **entité ECS restait dans le monde**. Le système de rendu continuait chaque frame à appeler `view.position.set(...)` sur une vue détruite (`position` passe à `null` dans Pixi 8).
+
+**Leçon générale** : toute entité retirée du jeu doit être retirée des **deux** mondes qui la porte — le tableau de données (`foes`) **et** le monde ECS (`world.remove`). En ECS, une entité orpheline avec une vue détruite est un bug à latent.
+
 ## Push refusé (non-fast-forward)
 
 Le dépôt distant a été réinitialisé le 21.12.2026. Si un push est refusé après un reset local, c'est qu'un historique divergent traîne : `git fetch origin` puis, **si on assume l'écrasement**, `git push --force origin main`.

@@ -16,6 +16,7 @@ import { createNpcs, placeNpcs } from "./game/npcs";
 import { createOccupancy } from "./game/occupancy";
 import { mulberry32 } from "./game/rng";
 import { createFoeSpawns, type FoeEntity } from "./game/enemies";
+import type { Entity } from "./game/types";
 import { clearSave, loadGame, saveGame } from "./game/save";
 import { computeAvatar } from "./game/stats";
 import { createPlayer, createWorld, type GameWorld, type System } from "./game/world";
@@ -123,11 +124,17 @@ async function main(): Promise<void> {
     Math.floor(GRID_HEIGHT / 2),
     mulberry32((seed ^ 0x51ed) >>> 0),
   );
+  // Pont FoeEntity (données) → entité ECS : nécessaire pour retirer l'entité
+  // du monde quand la créature meurt (sinon le système de rendu continuerait
+  // à positionner une vue Pixi détruite → crash).
+  const foeEntities = new Map<FoeEntity, Entity>();
   for (const foe of foes) {
     const view = createNpcView(foe.foe.def.couleur);
     scene.addChild(view);
     foe.view = { object: view }; // pont logique → rendu (même convention que les PNJ)
-    world.add({ grid: foe.grid, view: { object: view }, foe: { def: foe.foe.def, pv: foe.foe.def.pvMax } });
+    const entity: Entity = { grid: foe.grid, view: { object: view }, foe: { def: foe.foe.def, pv: foe.foe.def.pvMax } };
+    world.add(entity);
+    foeEntities.set(foe, entity);
   }
 
   app.stage.addChild(scene);
@@ -160,8 +167,14 @@ async function main(): Promise<void> {
       if (result === "victoire") {
         const idx = foes.indexOf(foe);
         if (idx !== -1) foes.splice(idx, 1);
+        const entity = foeEntities.get(foe);
+        if (entity !== undefined) {
+          world.remove(entity); // retire l'entité ECS AVANT de détruire sa vue
+          foeEntities.delete(foe);
+        }
         const view = foe.view?.object as { destroy(): void } | undefined;
         view?.destroy();
+        foe.view = undefined;
         occupancy.free(foe.grid.x, foe.grid.z);
       } else {
         player.grid = { x: Math.floor(GRID_WIDTH / 2), z: Math.floor(GRID_HEIGHT / 2) };
