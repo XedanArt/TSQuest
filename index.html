@@ -213,6 +213,13 @@
         display: flex;
         flex-direction: column;
         gap: 6px;
+        /* Contour fin autour de chaque colonne verticale (Équipements /
+           Consommables / Ressources) : la colonne est délimitée visuellement
+           du haut (titre) jusqu'en bas (au-dessus du bloc de détail). */
+        border: 1px solid rgba(255, 255, 255, 0.14);
+        border-radius: 6px;
+        padding: 8px;
+        box-sizing: border-box;
       }
       .sac-colonne-grille {
         flex: 1 1 auto;
