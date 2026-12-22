@@ -3,12 +3,18 @@
  *
  * Quatre sections, de gauche à droite :
  *  1. **Orbe de PV** avec le portrait du joueur (remplissage « liquide »).
- *  2. **Slots rapides** (carré coupé en 4, grille 2×2) — emplacements
- *     d'armes/objets pour l'instant vides (logique à venir).
- *  3. **Barre de sorts** : grille de 3 rangées × N colonnes de petits
- *     carrés, peuplée depuis `sortsDeJoueur()` (Origine + Voie).
- *  4. **Boutons système** (grille 2×2) : le bouton 📜 ouvre le Journal
- *     (quêtes) ; les autres restent des placeholders visuels.
+ *  2. **Slots rapides** (grille 2×2) — 4 emplacements VIDES affichés en
+ *     pointillés : réservés à l'avenir aux potions/consommables (aucun
+ *     item d'équipement n'y est affiché).
+ *  3. **Barre de sorts** : grille FIXE de 3 rangées × 10 colonnes ; les
+ *     sorts connus remplissent les cases de gauche à droite, le reste est
+ *     composé de cases vides (jamais de « vide » → taille toujours stable).
+ *  4. **Boutons système** (grille 4×2) : 4 boutons réels (dont 🎒 Sac et
+ *     📜 Journal) + 4 emplacements réservés à venir, pour anticiper la
+ *     place des futurs panneaux.
+ *
+ * Toutes les cases utilisent la même taille (variable CSS `--bb-case`) et
+ * la hauteur de la barre est figée : aucun élément ne peut redimensionner.
  *
  * Comme `hud.ts`, la structure est construite UNE seule fois puis le
  * contenu n'est rafraîchi que quand une clé de changement pertinent bouge
@@ -25,8 +31,6 @@ import { sortsDeJoueur } from "../game/spells";
 import type { ElementId } from "../game/origines";
 import type { Sort } from "../game/spells";
 import type { PlayerEntity, System } from "../game/world";
-import { getItem } from "../game/items";
-import { SLOTS, SLOT_META, type Equipement } from "../game/equipment";
 import { brancherTooltip } from "./tooltip";
 
 /** Portrait placeholder par Origine (emoji, remplaçable par un asset).
@@ -99,58 +103,34 @@ export function setupBottomBar(
   brancherTooltip(orbe, () => "Points de vie");
   sectionHp.appendChild(orbe);
 
-  // ── 2. Slots rapides : 3 emplacements d'équipement + 1 placeholder ─────
+  // ── 2. Slots rapides : 4 emplacements VIDES (potions/consommables à
+  // venir). Construits UNE fois, jamais repeuplés : taille figée. ────────
   const quick = div("bb-section bb-quick");
-  brancherTooltip(quick, () => "Équipement — voir la Fiche personnage (bouton 🎒)");
-  let eqSignature = "";
-
-  /** Ne repeuple les slots d'équipement que si l'équipement a changé. */
-  function peuplerEquipement(eq: Equipement): void {
-    const sig = SLOTS.map((s) => eq[s] ?? "").join(",");
-    if (sig === eqSignature) return;
-    eqSignature = sig;
-    quick.textContent = "";
-    for (const slot of SLOTS) {
-      const itemId = eq[slot];
-      const def = itemId !== undefined ? getItem(itemId) : undefined;
-      const caseSlot = div("bb-slot bb-slot-equipe");
-      if (def !== undefined && itemId !== undefined) {
-        caseSlot.textContent = def.icone ?? SLOT_META[slot].icone;
-        caseSlot.classList.add("clicable");
-        brancherTooltip(caseSlot, () => {
-          const d = getItem(itemId);
-          if (d === undefined) return "";
-          const bonus = Object.entries(d.bonus ?? {})
-            .map(([stat, v]) => `+${v} ${stat}`)
-            .join(" · ");
-          return `${d.nom} (${SLOT_META[slot].nom})${bonus === "" ? "" : ` — ${bonus}`}`;
-        });
-      } else {
-        caseSlot.textContent = SLOT_META[slot].icone;
-        caseSlot.classList.add("bb-slot-vide");
-        brancherTooltip(caseSlot, () => `${SLOT_META[slot].nom} — vide`);
-      }
-      quick.appendChild(caseSlot);
-    }
-    // Placeholder 4 (futurs objets rapides).
-    const placeholder = div("bb-slot bb-slot-vide");
-    placeholder.textContent = "·";
-    brancherTooltip(placeholder, () => "Emplacement rapide — à venir");
-    quick.appendChild(placeholder);
+  brancherTooltip(quick, () => "Slots rapides — réservés (potions/consommables à venir)");
+  for (let i = 0; i < 4; i++) {
+    const caseSlot = div("bb-slot bb-slot-vide");
+    caseSlot.textContent = "·";
+    brancherTooltip(caseSlot, () => `Emplacement rapide ${i + 1}/4 — réservé`);
+    quick.appendChild(caseSlot);
   }
 
-  // ── 3. Barre de sorts (3 rangées × N colonnes) ────────────────────────
+  // ── 3. Barre de sorts : grille FIXE de 3 rangées × 10 colonnes. ───────
   const sortsZone = div("bb-section bb-spells");
   sortsZone.title = "Sorts";
   let sortsSignature = "";
 
-  /** Ne repeuple la grille que si la liste des sorts a changé. */
+  /** Nombre total de cases de sorts (3 rangées × 10 colonnes). */
+  const NB_CASES_SOLDS = 30;
+
+  /** Remplit la grille fixe : sorts connus puis cases vides jusqu'à 30. */
   function peuplerSorts(sorts: readonly Sort[]): void {
     const sig = sorts.map((s) => s.id).join(",");
     if (sig === sortsSignature) return;
     sortsSignature = sig;
     sortsZone.textContent = "";
-    for (const s of sorts) {
+    const nbRemplies = Math.min(sorts.length, NB_CASES_SOLDS);
+    for (let i = 0; i < nbRemplies; i++) {
+      const s = sorts[i];
       const btn = document.createElement("button");
       btn.type = "button";
       btn.className = "bb-slot bb-sort";
@@ -159,9 +139,17 @@ export function setupBottomBar(
       brancherTooltip(btn, () => infoBulleSort(s));
       sortsZone.appendChild(btn);
     }
+    // Cases vides : la grille fait TOUJOURS la même taille, qu'il y ait
+    // 0 sort ou 30 sorts connu (l'utilisateur préfère des cases vides).
+    for (let i = nbRemplies; i < NB_CASES_SOLDS; i++) {
+      const vide = div("bb-slot bb-slot-vide");
+      brancherTooltip(vide, () => "Emplacement de sort — libre");
+      sortsZone.appendChild(vide);
+    }
   }
 
-  // ── 4. Boutons système (journal, puis placeholders) ──────────────────
+  // ── 4. Boutons système : 4 réels + 4 emplacements réservés (grille 4×2,
+  //     taille figée, place anticipée pour les futurs panneaux). ─────────
   const sys = div("bb-section bb-system");
   BOUTONS_SYSTEME.forEach(([icone, tip], index) => {
     const b = document.createElement("button");
@@ -174,6 +162,12 @@ export function setupBottomBar(
     }
     sys.appendChild(b);
   });
+  for (let i = 0; i < 4; i++) {
+    const reserve = div("bb-slot bb-slot-vide");
+    reserve.textContent = "·";
+    brancherTooltip(reserve, () => "Emplacement réservé — à venir");
+    sys.appendChild(reserve);
+  }
 
   el.append(sectionHp, quick, sortsZone, sys);
 
@@ -183,7 +177,7 @@ export function setupBottomBar(
     void _dt;
     const a = player.avatar;
     const key = a
-      ? `${a.origineId}:${a.voieId}:${a.pv}/${a.pvMax}:${SLOTS.map((s) => a.equipement[s] ?? "").join(",")}`
+      ? `${a.origineId}:${a.voieId}:${a.pv}/${a.pvMax}`
       : "sans-avatar";
     if (key === last) return;
     last = key;
@@ -193,7 +187,6 @@ export function setupBottomBar(
       remplissage.style.height = "0%";
       portrait.textContent = "👤";
       peuplerSorts([]);
-      peuplerEquipement({});
       return;
     }
 
@@ -202,6 +195,5 @@ export function setupBottomBar(
     textePv.textContent = `${a.pv} / ${a.pvMax}`;
     portrait.textContent = PORTRAIT_PAR_ORIGINE[a.origineId] ?? "👤";
     peuplerSorts(sortsDeJoueur(a.origineId, a.voieId));
-    peuplerEquipement(a.equipement);
   };
 }

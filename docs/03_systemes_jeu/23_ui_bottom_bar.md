@@ -1,15 +1,19 @@
 # 23 — UI hors combat : la barre inférieure (bottom bar)
 
-> Ajoutée en P2 (session du 21.12.2026). Inspirée de **Dofus** et **Baldur's Gate 3**.
+> Ajoutée en P2 (session du 21.12.2026), mise aux normes fixes le 22.12.2026. Inspirée de **Dofus** et **Baldur's Gate 3**.
 
 ## Ce que c'est
 
 Une barre épaisse fixée en bas de l'écran (`#bottom-bar`), visible en permanence hors combat. De gauche à droite :
 
 1. **Orbe de PV** — un cercle avec le portrait du joueur, rempli « à la liquide » par un dégradé rouge dont la hauteur reflète `pv / pvMax`, et le texte `pv/pvMax` en bas.
-2. **Grille rapide 2×2** — 4 emplacements vides (pointillés, numérotés) réservés aux **armes / objets rapides** (à câbler plus tard).
-3. **Barre de sorts centrale** — une grille **3 rangées × N colonnes** (`grid-auto-flow: column`) qui affiche les sorts du joueur, chaque carré ayant une **barre gauche colorée selon l'élément** (palette identique au panneau de combat). Survol = tooltip natif (nom, coût PA, portée, effet).
-4. **Boutons système 2×2** — 🎒 inventaire, 📜 sorts, 📖 personnages/crête, ⚙️ options. Pour l'instant **pur affichage** (v1), le clic sera câblé plus tard.
+2. **Grille rapide 2×2** — **4 emplacements vides définitifs** (pointillés, numérotés), réservés aux **potions / consommables**. Les items équipés n'y sont **plus** affichés.
+3. **Barre de sorts centrale** — grille **fixe de 3 rangées × 10 colonnes (30 cases)** ; les sorts remplissent la grille de gauche à droite, le reste est complété par des **cases vides visibles** (principe : « plutôt des cases vides que rien »). Chaque carré de sort a une **barre gauche colorée selon l'élément** (palette identique au panneau de combat). Survol = tooltip (nom, coût PA, portée, effet).
+4. **Boutons système 4×2** — 🎒 sac, 📜 journal, 📖, ⚙️ (câblés) + **4 emplacements réservés** (pointillés, non cliquables) pour anticiper de futurs panneaux.
+
+## Dimensions figées (CSS variables)
+
+`--bb-case` (taille d'une case, 34px) et `--bb-gap` (4px) sont définies sur `#bottom-bar`. **Toutes** les cases (rapides, sorts, système) mesurent exactement `--bb-case`, et la hauteur de la barre en est dérivée : `calc(case×3 + gap×2 + 16px)` ≈ 126px. Aucun élément ne peut changer de taille : la grille est fixée par le CSS, pas par le contenu.
 
 ## Où est le code ?
 

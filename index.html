@@ -900,11 +900,16 @@
          src/systems/bottom_bar.ts dans le div #bottom-bar du body.
          Masquée pendant un combat (classe .cache). ── */
       #bottom-bar {
+        /* Tailles FIGÉES : --bb-case = taille unique de toutes les cases,
+           la hauteur de la barre est dérivée (3 rangées de cases de sorts +
+           padding). Aucun élément ne peut changer de dimensions. */
+        --bb-case: 34px;
+        --bb-gap: 4px;
         position: fixed;
         bottom: 0;
         left: 0;
         right: 0;
-        height: 96px;
+        height: calc(var(--bb-case) * 3 + var(--bb-gap) * 2 + 16px);
         box-sizing: border-box;
         display: flex;
         align-items: center;
@@ -925,8 +930,9 @@
       }
       .orb-pv {
         position: relative;
-        width: 80px;
-        height: 80px;
+        /* Même hauteur que les grilles 2×2 (2 cases + gap) : figée. */
+        width: calc(var(--bb-case) * 2 + var(--bb-gap));
+        height: calc(var(--bb-case) * 2 + var(--bb-gap));
         border-radius: 50%;
         overflow: hidden;
         border: 2px solid rgba(255, 255, 255, 0.25);
@@ -963,35 +969,46 @@
         text-shadow: 0 1px 2px #000;
         pointer-events: none;
       }
-      /* Conteneurs quadrillés (slots rapides + boutons système) : 2×2. */
+      /* Conteneurs quadrillés à taille FIXE : slots rapides (2×2) et
+         boutons système (4×2, place anticipée pour de futurs panneaux). */
       .bb-quick,
       .bb-system {
         flex: 0 0 auto;
         display: grid;
-        grid-template-columns: repeat(2, 38px);
-        grid-template-rows: repeat(2, 38px);
-        gap: 4px;
+        gap: var(--bb-gap);
         padding: 4px;
         border: 1px solid rgba(255, 255, 255, 0.14);
         border-radius: 8px;
         background: rgba(20, 24, 48, 0.6);
         box-sizing: border-box;
       }
-      /* 3. Barre de sorts : 3 rangées, colonnes auto remplies de gauche
-         à droite (grid-auto-flow: column), débordement masqué. */
+      .bb-quick {
+        grid-template-columns: repeat(2, var(--bb-case));
+        grid-template-rows: repeat(2, var(--bb-case));
+      }
+      .bb-system {
+        grid-template-columns: repeat(4, var(--bb-case));
+        grid-template-rows: repeat(2, var(--bb-case));
+      }
+      /* 3. Barre de sorts : grille FIXE de 3 rangées × 10 colonnes ; les
+         cases vides complètent la grille (TS garantit toujours 30 cases). */
       .bb-spells {
         flex: 1 1 auto;
         display: grid;
-        grid-template-rows: repeat(3, 26px);
+        grid-template-rows: repeat(3, var(--bb-case));
         grid-auto-flow: column;
-        grid-auto-columns: 26px;
-        gap: 4px;
+        grid-auto-columns: var(--bb-case);
+        gap: var(--bb-gap);
         overflow: hidden;
         justify-content: start;
         align-content: start;
       }
-      /* Carrés génériques (slots vides, sorts, boutons système). */
+      /* Carrés génériques (slots vides, sorts, boutons système) : taille
+         uniforme et figée (--bb-case), aucun redimensionnement possible. */
       .bb-slot {
+        width: var(--bb-case);
+        height: var(--bb-case);
+        flex: 0 0 auto;
         display: flex;
         align-items: center;
         justify-content: center;
