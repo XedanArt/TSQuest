@@ -74,7 +74,7 @@ export const ENEMIES: readonly EnemyDef[] = [
       coutPA: 3,
     },
     xp: 20,
-    butin: { croc_de_rongeur: 1 },
+    butin: { croc_de_rongeur: 1, plastron_de_croc: 1, coiffe_de_croc: 1 },
   },
   {
     id: "flamme_sauvage",
@@ -95,7 +95,7 @@ export const ENEMIES: readonly EnemyDef[] = [
       coutPA: 3,
     },
     xp: 30,
-    butin: { braise_eternelle: 1 },
+    butin: { braise_eternelle: 1, baguette_de_braise: 1, cape_de_braise: 1 },
   },
   {
     id: "ombre_rampante",
@@ -116,7 +116,7 @@ export const ENEMIES: readonly EnemyDef[] = [
       coutPA: 4,
     },
     xp: 45,
-    butin: { essence_d_ombre: 1 },
+    butin: { essence_d_ombre: 1, pendentif_ombre: 1, anneau_d_ombre: 1 },
   },
 ];
 

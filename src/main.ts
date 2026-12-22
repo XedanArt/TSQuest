@@ -6,7 +6,7 @@
  * « touche pressée » du clavier.
  *
  * Ordre des systèmes (chaque étape ajoute la sienne) :
- *   movement → marker → render → hud → bottom-bar → dialogue → journal → save
+ *   movement → marker → render → hud → bottom-bar → dialogue → journal → fiche → save
  */
 import { Application, Container } from "pixi.js";
 import { BG_COLOR, GRID_HEIGHT, GRID_WIDTH, WORLD_SEED } from "./game/config";
@@ -28,6 +28,7 @@ import { setupMouse } from "./input/mouse";
 import { setupCombatUi, type CombatUi } from "./systems/combat_ui";
 import { setupBottomBar } from "./systems/bottom_bar";
 import { setupJournal } from "./systems/journal";
+import { setupCharacterSheet } from "./systems/character_sheet";
 import { setupDialogue } from "./systems/dialogue";
 import { setupHud } from "./systems/hud";
 import { setupMarker } from "./systems/marker";
@@ -101,6 +102,7 @@ async function main(): Promise<void> {
   player.avatar.voieId = voieId;
   player.avatar.xp = save?.xp ?? 0;
   player.avatar.inventaire = save?.inventaire ?? {};
+  player.avatar.equipement = save?.equipement ?? {};
   world.add(player);
 
   // Reprise de la sauvegarde : position valide (dans la carte, praticable,
@@ -201,6 +203,7 @@ async function main(): Promise<void> {
       niveau: a?.niveau,
       xp: a?.xp,
       inventaire: a?.inventaire,
+      equipement: a?.equipement,
       quetes: questLog.serialize(),
     });
   };
@@ -269,6 +272,13 @@ async function main(): Promise<void> {
 
   // Journal (P2 étape 7) : panneau modal ouvert depuis le bouton 📜.
   const journal = setupJournal(mustPresent<HTMLElement>("journal"), questLog);
+
+  // Fiche personnage (P2 étape 8) : modal ouvert depuis le bouton 🎒.
+  const fiche = setupCharacterSheet(
+    mustPresent<HTMLElement>("fiche"),
+    () => player.avatar,
+    persister,
+  );
 
   // Handler des boutons de conversation (vue Hades-like) : les ids sont
   // structurés « action:questId » (accepter / refuser / valider).
@@ -347,6 +357,8 @@ async function main(): Promise<void> {
     player.moveProgress = undefined;
     player.path = undefined;
     dialogue.api.close();
+    fiche.api.close();
+    journal.api.close();
     lastSavedKey = "";
     // Nouveau choix d'Origine PUIS de Voie : l'avatar est recalculé
     // (niveau 1, XP et inventaire remis à zéro) puis sauvegardé.
@@ -366,10 +378,12 @@ async function main(): Promise<void> {
     setupRender(),                  // synchronise les vues Pixi avec les données
     setupHud(player, mustPresent<HTMLElement>("hud")),
     setupBottomBar(player, mustPresent<HTMLElement>("bottom-bar"), (index) => {
+      if (index === 0) fiche.api.toggle(); // bouton 🎒 → Sac (équipement + inventaire)
       if (index === 1) journal.api.toggle(); // bouton 📜 → Journal
     }),
     dialogue.system,                // clavier de dialogue (Espace/Entrée/E/Échap)
     journal.system,                 // panneau Journal (Échap ferme, re-render par signature)
+    fiche.system,                   // panneau Fiche (Échap ferme, re-render par signature)
     saveSystem,                    // persistance localStorage
   ];
 

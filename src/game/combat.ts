@@ -18,7 +18,7 @@ import type { FoeEntity } from "./enemies";
 import type { ElementId } from "./origines";
 import type { IsFree } from "./pathfinding";
 import type { Sort } from "./spells";
-import { computeSpellDamage, critChance, mainStat, type AvatarState } from "./stats";
+import { computeSpellDamage, critChance, mainStat, statsEffectives, type AvatarState } from "./stats";
 import type { GridPos } from "./types";
 import type { PlayerEntity } from "./world";
 
@@ -64,6 +64,8 @@ export interface CombatSession {
     pvEnnemi: number;
     pvMaxEnnemi: number;
   };
+  /** Distance de Manhattan joueur ↔ ennemi (pour l'affichage de l'UI). */
+  distanceCible(): number;
 }
 
 export interface CombatOptions {
@@ -86,6 +88,9 @@ export function startCombat(opts: CombatOptions): CombatSession {
   // Type explicite : le narrowing de TS ne traverse pas les fonctions
   // imbriquées ; on fige ici que l'avatar est garanti non undefined.
   const avatar: AvatarState = player.avatar;
+  // Bonus d'équipement figés au début du combat : la barre du bas est masquée
+  // pendant le combat, l'équipement ne peut donc pas changer en cours de route.
+  const statsJoueur = statsEffectives(avatar);
   const def = foe.foe.def;
   let actif = true;
 
@@ -124,8 +129,8 @@ export function startCombat(opts: CombatOptions): CombatSession {
     avatar.pa -= coutPA;
 
     const resistance = element === "neutre" ? 0 : def.resistances[element];
-    let degats = computeSpellDamage(puissance, mainStat(avatar).valeur, resistance);
-    const critique = rng() * 100 < critChance(avatar.agilite);
+    let degats = computeSpellDamage(puissance, mainStat(statsJoueur).valeur, resistance);
+    const critique = rng() * 100 < critChance(statsJoueur.agilite);
     if (critique) degats *= 2;
     foe.foe.pv = Math.max(0, foe.foe.pv - degats);
 
@@ -266,5 +271,7 @@ export function startCombat(opts: CombatOptions): CombatSession {
       pvEnnemi: foe.foe.pv,
       pvMaxEnnemi: def.pvMax,
     }),
+
+    distanceCible: (): number => distance(),
   };
 }

@@ -11,6 +11,9 @@
  * la migration (ou on repart de zéro, ce qui est acceptable en early-access).
  */
 
+import { getItem } from "./items";
+import { SLOTS, type Equipement } from "./equipment";
+
 export interface SaveData {
   /** Seed de la carte : régénère le monde à l'identique. */
   seed: number;
@@ -37,6 +40,12 @@ export interface SaveData {
    * sauvegarde sans ce champ reste valide (aucune quête acceptée).
    */
   quetes?: Record<string, { etat: string; progression: number }>;
+  /**
+   * Équipement (P2 étape 8) : slot → id d'objet. Optionnel : une sauvegarde
+   * sans ce champ reste valide (aucun équipement). La validation refuse un
+   * slot inconnu ou un objet qui n'existe pas / n'a pas le bon slot.
+   */
+  equipement?: Equipement;
 }
 
 const SAVE_KEY = "tsquest:save:v1";
@@ -71,7 +80,8 @@ export function loadGame(): SaveData | null {
       (data.niveau !== undefined && (!Number.isInteger(data.niveau) || data.niveau < 1)) ||
       (data.xp !== undefined && (!Number.isInteger(data.xp) || data.xp < 0)) ||
       (data.inventaire !== undefined && !inventaireValide(data.inventaire)) ||
-      (data.quetes !== undefined && !quetesValides(data.quetes))
+      (data.quetes !== undefined && !quetesValides(data.quetes)) ||
+      (data.equipement !== undefined && !equipementValide(data.equipement))
     ) {
       return null;
     }
@@ -85,6 +95,7 @@ export function loadGame(): SaveData | null {
       xp: data.xp,
       inventaire: data.inventaire,
       quetes: data.quetes,
+      equipement: data.equipement,
     };
   } catch {
     return null;
@@ -114,6 +125,19 @@ function quetesValides(quetes: unknown): boolean {
       Number.isInteger(e.progression) &&
       e.progression >= 0
     );
+  });
+}
+
+/**
+ * Validation de l'équipement : objet dont chaque clé est un slot connu et
+ * chaque valeur un id d'objet existant dont le `slot` correspond à la clé.
+ */
+function equipementValide(eq: unknown): boolean {
+  if (typeof eq !== "object" || eq === null || Array.isArray(eq)) return false;
+  return Object.entries(eq as Record<string, unknown>).every(([slot, itemId]) => {
+    if (!SLOTS.includes(slot as (typeof SLOTS)[number])) return false;
+    if (typeof itemId !== "string") return false;
+    return getItem(itemId)?.slot === slot;
   });
 }
 

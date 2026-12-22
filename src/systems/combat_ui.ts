@@ -22,6 +22,7 @@ import { sortsDeJoueur } from "../game/spells";
 import type { IsFree } from "../game/pathfinding";
 import type { Sort } from "../game/spells";
 import type { PlayerEntity } from "../game/world";
+import { brancherTooltip } from "./tooltip";
 
 export interface CombatUiDeps {
   /** Conteneur du panneau (div vide `#combat` dans index.html). */
@@ -84,6 +85,11 @@ export function setupCombatUi(deps: CombatUiDeps): CombatUi {
   const boutons = document.createElement("div");
   boutons.className = "combat-buttons";
 
+  // Indicateur de distance joueur↔ennemi (grille du monde, pas celle de l'arène).
+  const distance = document.createElement("div");
+  distance.className = "combat-distance";
+  distance.hidden = true;
+
   const log = document.createElement("div");
   log.className = "combat-log";
 
@@ -92,7 +98,7 @@ export function setupCombatUi(deps: CombatUiDeps): CombatUi {
   bContinuer.textContent = "Continuer";
   bContinuer.hidden = true;
 
-  panel.append(entete, boutons, log, bContinuer);
+  panel.append(entete, boutons, distance, log, bContinuer);
 
   // ── État courant ────────────────────────────────────────────────────────
   let session: CombatSession | null = null;
@@ -122,10 +128,11 @@ export function setupCombatUi(deps: CombatUiDeps): CombatUi {
     }
   }
 
-  /** Relit la session : barres, pips, boutons, phase, fin de combat. */
+  /** Relit la session : barres, pips, distance, boutons, phase, fin. */
   function refresh(): void {
     if (session === null) return;
     const e = session.etat();
+    distance.textContent = `portée 0-1 · distance actuelle : ${session.distanceCible()}`;
     barreJoueur.remplissage.style.width = `${Math.round((e.pvJoueur / e.pvMaxJoueur) * 100)}%`;
     barreEnnemi.remplissage.style.width = `${Math.round((e.pvEnnemi / Math.max(1, e.pvMaxEnnemi)) * 100)}%`;
     textePvEnnemi.textContent = `${e.pvEnnemi}/${e.pvMaxEnnemi} PV`;
@@ -169,6 +176,7 @@ export function setupCombatUi(deps: CombatUiDeps): CombatUi {
     const foe = foeCourant;
     actif = false;
     session = null;
+    distance.hidden = true;
     foeCourant = null;
     fin = null;
     finDeclaree = false;
@@ -207,6 +215,7 @@ export function setupCombatUi(deps: CombatUiDeps): CombatUi {
     fin = null;
     finDeclaree = false;
     foeCourant = foe;
+    distance.hidden = false;
     log.textContent = "";
     nomEnnemi.textContent = foe.foe.def.nom;
     phase.textContent = "⚔️ Votre tour";
@@ -236,7 +245,7 @@ export function setupCombatUi(deps: CombatUiDeps): CombatUi {
       b.className = "combat-btn";
       b.dataset.element = sort.element;
       b.textContent = `${sort.nom} (${sort.coutPA} PA)`;
-      b.title = infoBulleSort(sort);
+      brancherTooltip(b, () => infoBulleSort(sort));
       b.addEventListener("click", () => agir(() => session!.lancerSort(sort)));
       boutons.appendChild(b);
       boutonsSorts.push({ b, sort });
@@ -247,7 +256,7 @@ export function setupCombatUi(deps: CombatUiDeps): CombatUi {
     bFrappe.className = "combat-btn";
     bFrappe.dataset.element = "neutre";
     bFrappe.textContent = `${FRAPPE.nom} (${FRAPPE.coutPA} PA)`;
-    bFrappe.title = "Attaque basique neutre, portée 0-1 case.";
+    brancherTooltip(bFrappe, () => "Attaque basique neutre, portée 0-1 case.");
     bFrappe.addEventListener("click", () => agir(() => session!.frappe()));
     bFin = document.createElement("button");
     bFin.className = "combat-btn combat-btn-fin";

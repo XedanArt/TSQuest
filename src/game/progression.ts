@@ -55,10 +55,13 @@ export function appliquerXp(
 
   if (niveauxGagnes > 0) {
     // Recalcul complet à la nouvelle valeur. computeAvatar remet voieId à
-    // null et xp à 0 : on restaure ces deux champs ensuite.
+    // null, xp à 0 et l'équipement à {} : on restaure voieId et l'équipement
+    // ensuite (les bonus d'équipement survivent aux montées de niveau).
     const voieAvant = avatar.voieId;
+    const equipementAvant = avatar.equipement;
     Object.assign(avatar, computeAvatar(origine, avatar.niveau));
     avatar.voieId = voieAvant;
+    avatar.equipement = equipementAvant;
   }
 
   return { niveauxGagnes, nouveauNiveau: avatar.niveau };

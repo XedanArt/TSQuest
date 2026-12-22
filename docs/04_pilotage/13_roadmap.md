@@ -25,10 +25,11 @@
 - [x] Classes et stats (PV, PM, PA, dégâts, résistances) — voir docs/18 + docs/19
 - [x] Sorts signature (18 sorts = 6 origines × voies, données dans `game/spells.ts`) — voir docs/20 ; lançables en combat (depuis l'étape combat)
 - [x] Combat tour par tour 1v1 (initiative 50/50, PA, portée Manhattan, IA gloutonne, bestiaire) — voir docs/21 ; ligne de vue, Voie et multi-combat = évolutions futures
-- [x] Voie (choix au démarrage, filtre les sorts) + XP/progression/butin/inventaire minimal — voir docs/22 ; UI hors combat (fiche personnage, toasts)
+- [x] Voie (choix au démarrage, filtre les sorts) + XP/progression/butin/inventaire minimal — voir docs/22 ; UI hors combat (sac, toasts)
 - [x] Barre inférieure hors combat type Dofus/BG3 (orbe PV, 4 slots rapides, grille de sorts 3 rangées, boutons système) — voir docs/23
 - [x] Système de quêtes complet : accepter → suivre → rendre au donneur → récompenses, conversation Hades-like + Journal (onglets Quêtes/Informations) — voir docs/24
-- [ ] Inventaire enrichi (équipements, poids, usure) — la v1 minimaliste (Record<id, quantité>) est en place
+- [x] Équipement v1 (8 slots, bonus sur 4 stats primaires, poids tracé sans effet, interface « sac » 🎒 2 volets + tooltips custom) — voir docs/25 ; ADR-010, ADR-011
+- [ ] Inventaire enrichi (usure, encombrement, poids actif) — la v1 minimaliste (Record<id, quantité>) est en place
 - [ ] Multi-maps : transitions, coordonnées globales ↔ locales
 - [ ] Audio : pas, clics UI, boucle musicale par map (Howler.js ou Web Audio direct)
 

@@ -25,6 +25,9 @@ import { sortsDeJoueur } from "../game/spells";
 import type { ElementId } from "../game/origines";
 import type { Sort } from "../game/spells";
 import type { PlayerEntity, System } from "../game/world";
+import { getItem } from "../game/items";
+import { SLOTS, SLOT_META, type Equipement } from "../game/equipment";
+import { brancherTooltip } from "./tooltip";
 
 /** Portrait placeholder par Origine (emoji, remplaçable par un asset).
  * Exporté : la vue de dialogue et l'interaction s'en servent pour le
@@ -47,9 +50,9 @@ const ICON_PAR_ELEMENT: Record<ElementId, string> = {
   neutre: "⚔️",
 };
 
-/** Boutons système : [icône, tooltip]. Seul 📜 (Journal) est câblé. */
+/** Boutons système : [icône, tooltip]. 🎒 (Sac) et 📜 (Journal) sont câblés. */
 const BOUTONS_SYSTEME: readonly (readonly [string, string])[] = [
-  ["🎒", "Inventaire — à venir"],
+  ["🎒", "Sac — équipement & inventaire"],
   ["📜", "Journal — quêtes & informations"],
   ["📖", "Livre des sorts — à venir"],
   ["⚙️", "Options — à venir"],
@@ -93,16 +96,47 @@ export function setupBottomBar(
   const portrait = div("orb-portrait");
   const textePv = div("orb-texte");
   orbe.append(remplissage, portrait, textePv);
-  orbe.title = "Points de vie";
+  brancherTooltip(orbe, () => "Points de vie");
   sectionHp.appendChild(orbe);
 
-  // ── 2. Slots rapides (carré coupé en 4 — armes, à venir) ──────────────
+  // ── 2. Slots rapides : 3 emplacements d'équipement + 1 placeholder ─────
   const quick = div("bb-section bb-quick");
-  quick.title = "Emplacements rapides (armes/objets — à venir)";
-  for (let i = 0; i < 4; i++) {
-    const slot = div("bb-slot bb-slot-vide");
-    slot.title = `Emplacement ${i + 1} — à venir`;
-    quick.appendChild(slot);
+  brancherTooltip(quick, () => "Équipement — voir la Fiche personnage (bouton 🎒)");
+  let eqSignature = "";
+
+  /** Ne repeuple les slots d'équipement que si l'équipement a changé. */
+  function peuplerEquipement(eq: Equipement): void {
+    const sig = SLOTS.map((s) => eq[s] ?? "").join(",");
+    if (sig === eqSignature) return;
+    eqSignature = sig;
+    quick.textContent = "";
+    for (const slot of SLOTS) {
+      const itemId = eq[slot];
+      const def = itemId !== undefined ? getItem(itemId) : undefined;
+      const caseSlot = div("bb-slot bb-slot-equipe");
+      if (def !== undefined && itemId !== undefined) {
+        caseSlot.textContent = def.icone ?? SLOT_META[slot].icone;
+        caseSlot.classList.add("clicable");
+        brancherTooltip(caseSlot, () => {
+          const d = getItem(itemId);
+          if (d === undefined) return "";
+          const bonus = Object.entries(d.bonus ?? {})
+            .map(([stat, v]) => `+${v} ${stat}`)
+            .join(" · ");
+          return `${d.nom} (${SLOT_META[slot].nom})${bonus === "" ? "" : ` — ${bonus}`}`;
+        });
+      } else {
+        caseSlot.textContent = SLOT_META[slot].icone;
+        caseSlot.classList.add("bb-slot-vide");
+        brancherTooltip(caseSlot, () => `${SLOT_META[slot].nom} — vide`);
+      }
+      quick.appendChild(caseSlot);
+    }
+    // Placeholder 4 (futurs objets rapides).
+    const placeholder = div("bb-slot bb-slot-vide");
+    placeholder.textContent = "·";
+    brancherTooltip(placeholder, () => "Emplacement rapide — à venir");
+    quick.appendChild(placeholder);
   }
 
   // ── 3. Barre de sorts (3 rangées × N colonnes) ────────────────────────
@@ -122,7 +156,7 @@ export function setupBottomBar(
       btn.className = "bb-slot bb-sort";
       btn.dataset.element = s.element;
       btn.textContent = ICON_PAR_ELEMENT[s.element] ?? "✨";
-      btn.title = infoBulleSort(s);
+      brancherTooltip(btn, () => infoBulleSort(s));
       sortsZone.appendChild(btn);
     }
   }
@@ -134,7 +168,7 @@ export function setupBottomBar(
     b.type = "button";
     b.className = "bb-slot bb-sys-btn";
     b.textContent = icone;
-    b.title = tip;
+    brancherTooltip(b, () => tip);
     if (onSysClick !== undefined) {
       b.addEventListener("click", () => onSysClick(index));
     }
@@ -149,7 +183,7 @@ export function setupBottomBar(
     void _dt;
     const a = player.avatar;
     const key = a
-      ? `${a.origineId}:${a.voieId}:${a.pv}/${a.pvMax}`
+      ? `${a.origineId}:${a.voieId}:${a.pv}/${a.pvMax}:${SLOTS.map((s) => a.equipement[s] ?? "").join(",")}`
       : "sans-avatar";
     if (key === last) return;
     last = key;
@@ -159,6 +193,7 @@ export function setupBottomBar(
       remplissage.style.height = "0%";
       portrait.textContent = "👤";
       peuplerSorts([]);
+      peuplerEquipement({});
       return;
     }
 
@@ -167,5 +202,6 @@ export function setupBottomBar(
     textePv.textContent = `${a.pv} / ${a.pvMax}`;
     portrait.textContent = PORTRAIT_PAR_ORIGINE[a.origineId] ?? "👤";
     peuplerSorts(sortsDeJoueur(a.origineId, a.voieId));
+    peuplerEquipement(a.equipement);
   };
 }

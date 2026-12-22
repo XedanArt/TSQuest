@@ -11,6 +11,7 @@
  * s'ajoutera comme un multiplicateur/sommeur ici (et nulle part ailleurs).
  */
 import type { OrigineDef, OrigineId, Resistances } from "./origines";
+import { bonusTotaux, type Equipement } from "./equipment";
 
 /** État complet d'un avatar, attaché à l'entité joueur (`Components.avatar`). */
 export interface AvatarState {
@@ -37,6 +38,12 @@ export interface AvatarState {
   resistances: Resistances;
   /** Butin accumulé : id d'objet → nombre possédé (voir items.ts). */
   inventaire: Record<string, number>;
+  /**
+   * Équipement courant (slot → id d'objet). Les bonus ne sont JAMAIS
+   * additionnés ici en place (computeAvatar les écraserait à la montée de
+   * niveau) : voir `statsEffectives` ci-dessous.
+   */
+  equipement: Equipement;
 }
 
 /**
@@ -67,6 +74,26 @@ export function computeAvatar(origine: OrigineDef, niveau: number): AvatarState 
     chance: b.chance + g.chance * (n - 1),
     resistances: { ...origine.resistances },
     inventaire: {},
+    equipement: {},
+  };
+}
+
+/**
+ * Stats effectives = stats de base + bonus d'équipement.
+ *
+ * Les bonus d'équipement ne sont PAS additionnés en place à `avatar.force`
+ * etc. : `computeAvatar` (montée de niveau) les écraserait. Cette fonction
+ * est LE point où les bonus s'appliquent (fiche personnage, combat).
+ * Pure : retourne un nouvel objet, ne mute pas l'avatar.
+ */
+export function statsEffectives(avatar: AvatarState): AvatarState {
+  const b = bonusTotaux(avatar.equipement);
+  return {
+    ...avatar,
+    force: avatar.force + b.force,
+    agilite: avatar.agilite + b.agilite,
+    intelligence: avatar.intelligence + b.intelligence,
+    chance: avatar.chance + b.chance,
   };
 }
 
