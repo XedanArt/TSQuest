@@ -101,7 +101,7 @@ export function setupCharacterSheet(
   const iconeHeader = div("panneau-icone");
   iconeHeader.textContent = "🎒";
   const titre = div("fiche-titre");
-  titre.textContent = "Inventaire — équipement & objets";
+  titre.textContent = "Inventaire";
   const btnFermer = document.createElement("button");
   btnFermer.type = "button";
   btnFermer.className = "fiche-fermer";
@@ -128,6 +128,7 @@ export function setupCharacterSheet(
     lastSignature = signature();
 
     contenu.textContent = "";
+    afficherDetail(null);
     const a = getAvatar();
     if (a === undefined) {
       const vide = div("fiche-vide");
@@ -149,11 +150,14 @@ export function setupCharacterSheet(
     volet.appendChild(titreV);
 
     volet.appendChild(silhouette(a));
-    volet.appendChild(blocStats(a));
 
+    // Stats + poids dans un rectangle englobant unique.
+    const encadre = div("sac-encadre");
+    encadre.appendChild(blocStats(a));
     const poids = div("fiche-poids");
     poids.textContent = `Poids équipé : ${poidsTotal(a.equipement)}`;
-    volet.appendChild(poids);
+    encadre.appendChild(poids);
+    volet.appendChild(encadre);
     return volet;
   }
 
@@ -179,11 +183,11 @@ export function setupCharacterSheet(
     casee.dataset.slot = slot;
     const icone = div("sac-slot-icone");
     icone.textContent = def !== undefined && itemId !== undefined ? (def.icone ?? SLOT_META[slot].icone) : SLOT_META[slot].icone;
-    const nom = div("sac-slot-nom");
-    nom.textContent = def !== undefined && itemId !== undefined ? def.nom : SLOT_META[slot].nom;
-    casee.append(icone, nom);
+    // Icône seule : le nom s'affiche dans la vue dédiée (.sac-detail).
+    casee.appendChild(icone);
     if (def !== undefined && itemId !== undefined) {
       casee.classList.add("sac-slot-rempli");
+      casee.addEventListener("mouseenter", () => afficherDetail(itemId));
       brancherTooltip(casee, () => tooltipBonusItem(itemId));
       casee.classList.add("clicable");
       casee.addEventListener("click", () => {
@@ -256,6 +260,8 @@ export function setupCharacterSheet(
       colonnes.appendChild(colonneCategorie(cat, parCategorie.get(cat) ?? [], a));
     }
     volet.appendChild(colonnes);
+    // Vue dédiée « objet survolé » : bandeau bas du volet, toujours présent.
+    volet.appendChild(detailObjet);
     return volet;
   }
 
@@ -282,14 +288,14 @@ export function setupCharacterSheet(
       const casee = div("panneau-case");
       const icone = div("panneau-case-icone");
       icone.textContent = def.icone ?? (def.slot !== undefined ? SLOT_META[def.slot].icone : "❔");
-      const nom = div("panneau-case-nom");
-      nom.textContent = def.nom;
-      casee.append(icone, nom);
+      // Icône seule : le nom s'affiche dans la vue dédiée (.sac-detail).
+      casee.appendChild(icone);
       if (qte > 1) {
         const compte = div("panneau-case-qte");
         compte.textContent = `×${qte}`;
         casee.appendChild(compte);
       }
+      casee.addEventListener("mouseenter", () => afficherDetail(itemId));
       brancherTooltip(casee, () => tooltipBonusItem(itemId));
       if (def.slot !== undefined) {
         // Équipable : clic = équiper.
@@ -314,6 +320,30 @@ export function setupCharacterSheet(
     }
     colonne.appendChild(grille);
     return colonne;
+  }
+
+  // ── Vue dédiée « objet survolé » ──────────────────────────────────────
+  // Bandeau permanent en bas du volet droit de l'inventaire : simple
+  // rectangle vide par défaut ; survol d'une case remplie → grande icône,
+  // nom et description de l'objet.
+  const detailObjet = div("sac-detail");
+  function afficherDetail(itemId: string | null): void {
+    detailObjet.textContent = "";
+    if (itemId === null) return;
+    const def = getItem(itemId);
+    if (def === undefined) return;
+    const grandeIcone = div("sac-detail-icone");
+    grandeIcone.textContent = def.icone ?? "❔";
+    const texte = div("sac-detail-texte");
+    const nom = div("sac-detail-nom");
+    nom.textContent = def.nom;
+    texte.appendChild(nom);
+    if (def.description !== undefined && def.description !== "") {
+      const desc = div("sac-detail-desc");
+      desc.textContent = def.description;
+      texte.appendChild(desc);
+    }
+    detailObjet.append(grandeIcone, texte);
   }
 
   const api: CharacterSheetApi = {

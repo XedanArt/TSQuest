@@ -58,10 +58,10 @@ export const ICON_PAR_ELEMENT: Record<ElementId, string> = {
 /** Boutons système : [icône, tooltip]. Les 4 index sont câblés dans main.ts
  * (0=🎒 Inventaire, 1=📜 Journal, 2=📖 Sorts, 3=⚙️ Options). */
 const BOUTONS_SYSTEME: readonly (readonly [string, string])[] = [
-  ["🎒", "Inventaire — équipement & objets"],
-  ["📜", "Journal — quêtes & informations"],
-  ["📖", "Sorts — sorts connus"],
-  ["⚙️", "Options — à venir"],
+  ["🎒", "Inventaire"],
+  ["📜", "Journal"],
+  ["📖", "Sorts"],
+  ["⚙️", "Options"],
 ];
 
 function div(cls: string): HTMLDivElement {

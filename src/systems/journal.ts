@@ -141,8 +141,12 @@ export function setupJournal(container: HTMLElement, questLog: QuestLog): { api:
       selectionId = entrees[0].def.id;
     }
 
-    contenu.appendChild(colonneListe(entrees));
-    contenu.appendChild(colonneDetail(entrees));
+    // DEUX COLONNES verticales dans UN SEUL conteneur flex-row :
+    // liste à gauche, détail à droite (jamais empilées).
+    const deuxColonnes = div("journal-2col");
+    deuxColonnes.appendChild(colonneListe(entrees));
+    deuxColonnes.appendChild(colonneDetail(entrees));
+    contenu.appendChild(deuxColonnes);
   }
 
   /** Icône d'état d'une quête (liste de gauche). */
@@ -155,7 +159,6 @@ export function setupJournal(container: HTMLElement, questLog: QuestLog): { api:
   /** Colonne gauche : liste des quêtes (icône d'état + nom). Le scroll
    *  interne ne redimensionne jamais le panneau. */
   function colonneListe(entrees: ReturnType<QuestLog["entrees"]>): HTMLDivElement {
-    const conteneur = div("journal-2col");
     const liste = div("journal-liste");
     for (const { def, entry } of entrees) {
       const ligne = div("journal-liste-ligne" + (def.id === selectionId ? " actif" : ""));
@@ -173,8 +176,7 @@ export function setupJournal(container: HTMLElement, questLog: QuestLog): { api:
       });
       liste.appendChild(ligne);
     }
-    conteneur.appendChild(liste);
-    return conteneur;
+    return liste;
   }
 
   /** Colonne droite : détail de la quête sélectionnée (scroll interne). */

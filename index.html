@@ -24,6 +24,9 @@
         --panneau-hauteur: min(680px, 86vh);
         --panneau-case: 56px;
         --panneau-gap: 8px;
+        /* Cases de l'inventaire (colonnes) : un peu plus petites que
+           --panneau-case (utilisé par Sorts / bottom bar). */
+        --sac-case: 44px;
       }
       /* Carré doré de l'en-tête : icône du panneau avant le titre. */
       .panneau-icone {
@@ -143,8 +146,8 @@
         flex: 1 1 auto;
         min-height: 0;
         display: grid;
-        grid-template-columns: repeat(2, var(--panneau-case));
-        grid-auto-rows: var(--panneau-case);
+        grid-template-columns: repeat(2, var(--sac-case));
+        grid-auto-rows: var(--sac-case);
         gap: var(--panneau-gap);
         overflow-y: auto;
         align-content: start;
@@ -942,8 +945,8 @@
       }
       .sac-slot {
         position: absolute;
-        width: 56px;
-        height: 56px;
+        width: 48px;
+        height: 48px;
         display: flex;
         flex-direction: column;
         align-items: center;
@@ -977,36 +980,85 @@
       /* Anatomie : chaque carré est posé sur la partie du corps
          correspondante (tête, cou, côté dos, main, torse…). */
       .sac-slot[data-slot="coiffe"] {
-        left: 92px;
-        top: -12px;
+        left: 96px;
+        top: -8px;
       }
       .sac-slot[data-slot="amulette"] {
-        left: 92px;
-        top: 56px;
+        left: 96px;
+        top: 60px;
       }
       .sac-slot[data-slot="cape"] {
-        left: 178px;
-        top: 96px;
+        left: 182px;
+        top: 100px;
       }
       .sac-slot[data-slot="arme"] {
-        left: 2px;
-        top: 108px;
+        left: 6px;
+        top: 112px;
       }
       .sac-slot[data-slot="anneau"] {
-        left: 2px;
-        top: 172px;
+        left: 6px;
+        top: 176px;
       }
       .sac-slot[data-slot="armure"] {
-        left: 92px;
-        top: 128px;
+        left: 96px;
+        top: 132px;
       }
       .sac-slot[data-slot="ceinture"] {
-        left: 92px;
-        top: 210px;
+        left: 96px;
+        top: 214px;
       }
       .sac-slot[data-slot="botte"] {
-        left: 92px;
-        top: 320px;
+        left: 96px;
+        top: 324px;
+      }
+      /* ── Vue dédiée « objet survolé » : bandeau bas du volet droit de
+         l'inventaire, TOUJOURS présent (rectangle vide par défaut). ── */
+      .sac-detail {
+        flex: 0 0 92px;
+        display: flex;
+        align-items: center;
+        gap: 12px;
+        padding: 10px 12px;
+        background: rgba(20, 24, 48, 0.75);
+        border: 1px solid rgba(255, 255, 255, 0.14);
+        border-radius: 8px;
+        box-sizing: border-box;
+        overflow: hidden;
+      }
+      .sac-detail-icone {
+        flex: 0 0 auto;
+        font-size: 34px;
+        line-height: 1;
+      }
+      .sac-detail-texte {
+        flex: 1 1 auto;
+        min-width: 0;
+        display: flex;
+        flex-direction: column;
+        gap: 2px;
+      }
+      .sac-detail-nom {
+        color: #ffd479;
+        font-weight: bold;
+        font-size: 13px;
+      }
+      .sac-detail-desc {
+        color: #b9bdd8;
+        font-size: 12px;
+        overflow: hidden;
+        text-overflow: ellipsis;
+        white-space: nowrap;
+      }
+      /* Rectangle englobant sous la silhouette : stats + poids. */
+      .sac-encadre {
+        background: rgba(20, 24, 48, 0.6);
+        border: 1px solid rgba(255, 255, 255, 0.12);
+        border-radius: 8px;
+        padding: 10px;
+        display: flex;
+        flex-direction: column;
+        gap: 6px;
+        box-sizing: border-box;
       }
       .fiche-inv-grid {
         display: grid;

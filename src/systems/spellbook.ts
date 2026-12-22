@@ -66,7 +66,7 @@ export function setupSpellbook(player: PlayerEntity, container: HTMLElement): { 
   const iconeHeader = div("panneau-icone");
   iconeHeader.textContent = "📖";
   const titre = div("journal-titre");
-  titre.textContent = "Sorts — sorts connus";
+  titre.textContent = "Sorts";
   const btnFermer = document.createElement("button");
   btnFermer.type = "button";
   btnFermer.className = "journal-fermer";
