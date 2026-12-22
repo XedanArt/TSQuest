@@ -22,12 +22,12 @@ import type { Entity } from "./game/types";
 import { clearSave, loadGame, saveGame } from "./game/save";
 import { computeAvatar } from "./game/stats";
 import { appliquerXpEtButin } from "./game/progression";
-import { nomDeItem } from "./game/items";
+import { getItem, nomDeItem, perdreItem, recevoirButin } from "./game/items";
 import { createPlayer, createWorld, type GameWorld, type System } from "./game/world";
 import { setupKeyboard, endFrame } from "./input/keyboard";
 import { setupMouse } from "./input/mouse";
 import { setupCombatUi, type CombatUi } from "./systems/combat_ui";
-import { setupBottomBar } from "./systems/bottom_bar";
+import { setupBottomBar, type SlotsRapidesApi } from "./systems/bottom_bar";
 import { setupMinimap } from "./systems/minimap";
 import { setupJournal } from "./systems/journal";
 import { setupCharacterSheet } from "./systems/character_sheet";
@@ -116,6 +116,69 @@ async function main(): Promise<void> {
   player.avatar.inventaire = save?.inventaire ?? {};
   player.avatar.equipement = save?.equipement ?? {};
   world.add(player);
+
+  // ── Slots rapides (bottom bar) : 4 emplacements configurables pour des
+  // consommables. État en mémoire + cooldowns (en secondes), persistés avec
+  // la sauvegarde. La bottom bar n'affiche que ce contrat (SlotsRapidesApi). ─
+  const slotsRapides: (string | null)[] =
+    save?.slotsRapides !== undefined ? [...save.slotsRapides] : [null, null, null, null];
+  const cooldownsSlots = [0, 0, 0, 0];
+
+  // Dotation de départ : les nouvelles parties commencent avec un inventaire
+  // vide — on offre 2 potions de soin pour que les slots rapides soient
+  // utilisables immédiatement. Valeurs initiales conservées si une sauvegarde
+  // existe déjà (elle peut en contenir).
+  if (save === null && player.avatar !== undefined) {
+    player.avatar.inventaire = recevoirButin(player.avatar.inventaire, {
+      potion_de_soin: 2,
+    });
+  }
+
+  /** API des slots rapides, consommée par la bottom bar. */
+  const slotsApi: SlotsRapidesApi = {
+    getSlots: () => slotsRapides,
+    getCooldown: (index: number) => cooldownsSlots[index] ?? 0,
+    obtenirConsommables: () => {
+      const inv = player.avatar?.inventaire ?? {};
+      const liste: { id: string; nom: string; icone: string; qte: number }[] = [];
+      for (const [id, qte] of Object.entries(inv)) {
+        if (qte <= 0) continue;
+        const def = getItem(id);
+        if (def?.categorie === "consommable" && def.effet !== undefined) {
+          liste.push({ id, nom: def.nom, icone: def.icone ?? "❔", qte });
+        }
+      }
+      return liste;
+    },
+    utiliserSlot: (index: number) => {
+      const id = slotsRapides[index];
+      if (id === null || cooldownsSlots[index] > 0) return;
+      const def = getItem(id);
+      const a = player.avatar;
+      if (def?.effet === undefined || a === undefined) return;
+      const qte = a.inventaire[id] ?? 0;
+      if (qte <= 0) return; // plus d'exemplaire : le slot se videra au prochain refresh
+      // Effet « soin » (seul type existant pour l'instant).
+      a.pv = Math.min(a.pvMax, a.pv + def.effet.valeur);
+      notifier(`${def.nom} : +${def.effet.valeur} PV`);
+      a.inventaire = perdreItem(a.inventaire, id, 1);
+      cooldownsSlots[index] = def.effet.cooldown;
+      // Épuisé : l'emplacement redevient libre.
+      if ((a.inventaire[id] ?? 0) <= 0) slotsRapides[index] = null;
+      persister();
+    },
+    attribuerSlot: (index: number, itemId: string | null) => {
+      slotsRapides[index] = itemId;
+      persister();
+    },
+  };
+
+  /** Décrémente les cooldowns des slots rapides (1 s de jeu par seconde). */
+  const systemCooldowns: System = (_w, dt) => {
+    for (let i = 0; i < 4; i++) {
+      if (cooldownsSlots[i] > 0) cooldownsSlots[i] = Math.max(0, cooldownsSlots[i] - dt);
+    }
+  };
 
   // ── Multi-zones : état de zone + bascule logique ──────────────────────
   // Instantanés de praticabilité (pris APRÈS placeNpcs : les cases des PNJ
@@ -300,6 +363,7 @@ async function main(): Promise<void> {
       inventaire: a?.inventaire,
       equipement: a?.equipement,
       quetes: questLog.serialize(),
+      slotsRapides: [...slotsRapides],
     });
   };
 
@@ -460,6 +524,11 @@ async function main(): Promise<void> {
   mustPresent<HTMLButtonElement>("new-game").addEventListener("click", () => {
     clearSave();
     seed = WORLD_SEED;
+    // Slots rapides et cooldowns remis à zéro (comme l'inventaire).
+    for (let i = 0; i < 4; i++) {
+      slotsRapides[i] = null;
+      cooldownsSlots[i] = 0;
+    }
     changerZone(ZONES[0].id); // retour à la plaine (no-op si on n'y est déjà)
     questLog.reinitialiser();
     player.grid = { x: Math.floor(GRID_WIDTH / 2), z: Math.floor(GRID_HEIGHT / 2) };
@@ -479,6 +548,10 @@ async function main(): Promise<void> {
       const nouvelleVoie = await chooseVoie(id);
       player.avatar = computeAvatar(requireOrigine(id), 1);
       player.avatar.voieId = nouvelleVoie;
+      // Dotation de départ : 2 potions de soin pour les slots rapides.
+      player.avatar.inventaire = recevoirButin(player.avatar.inventaire, {
+        potion_de_soin: 2,
+      });
       persister();
     });
   });
@@ -500,13 +573,14 @@ async function main(): Promise<void> {
     systemPortails,                 // déclenchement des portails entre zones
     marker.system,                  // surbrillance cible + flash rouge
     setupRender(),                  // synchronise les vues Pixi avec les données
+    systemCooldowns,                // décrément des cooldowns des slots rapides
     setupBottomBar(player, mustPresent<HTMLElement>("bottom-bar"), (index) => {
       if (index === 0) fichePerso.api.toggle(); // bouton 🧙 → Personnage (lecture seule)
       if (index === 1) fiche.api.toggle(); // bouton 🎒 → Inventaire (équipement + objets)
       if (index === 2) journal.api.toggle(); // bouton 📜 → Journal
       if (index === 3) spellbook.api.toggle(); // bouton 📖 → Sorts
       if (index === 4) options.api.toggle(); // bouton ⚙️ → Options
-    }),
+    }, slotsApi),
     setupMinimap(player, etatZone, map, mustPresent<HTMLElement>("bottom-bar")), // mini map (canvas 1 px/tuile, sensible aux zones)
     dialogue.system,                // clavier de dialogue (Espace/Entrée/E/Échap)
     journal.system,                 // panneau Journal (Échap ferme, re-render par signature)

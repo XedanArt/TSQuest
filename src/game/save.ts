@@ -51,6 +51,13 @@ export interface SaveData {
    * reste valide — le joueur démarre dans la zone par défaut (« plaine »).
    */
   mapId?: string;
+  /**
+   * Slots rapides de la bottom bar : 4 entrées (id de consommable ou
+   * null). Optionnel : une sauvegarde sans ce champ reste valide (slots
+   * vides). La validation refuse une longueur ≠ 4 ou un id d'objet
+   * inexistant / non consommable.
+   */
+  slotsRapides?: (string | null)[];
 }
 
 const SAVE_KEY = "tsquest:save:v1";
@@ -87,7 +94,8 @@ export function loadGame(): SaveData | null {
       (data.inventaire !== undefined && !inventaireValide(data.inventaire)) ||
       (data.quetes !== undefined && !quetesValides(data.quetes)) ||
       (data.equipement !== undefined && !equipementValide(data.equipement)) ||
-      (data.mapId !== undefined && typeof data.mapId !== "string")
+      (data.mapId !== undefined && typeof data.mapId !== "string") ||
+      (data.slotsRapides !== undefined && !slotsRapidesValides(data.slotsRapides))
     ) {
       return null;
     }
@@ -103,6 +111,7 @@ export function loadGame(): SaveData | null {
       quetes: data.quetes,
       equipement: data.equipement,
       mapId: data.mapId,
+      slotsRapides: data.slotsRapides,
     };
   } catch {
     return null;
@@ -145,6 +154,18 @@ function equipementValide(eq: unknown): boolean {
     if (!SLOTS.includes(slot as (typeof SLOTS)[number])) return false;
     if (typeof itemId !== "string") return false;
     return getItem(itemId)?.slot === slot;
+  });
+}
+
+/**
+ * Validation des slots rapides : tableau de 4 entrées, chacune `null` ou
+ * l'id d'un objet existant de catégorie « consommable ».
+ */
+function slotsRapidesValides(slots: unknown): boolean {
+  if (!Array.isArray(slots) || slots.length !== 4) return false;
+  return slots.every((s) => {
+    if (s === null) return true;
+    return typeof s === "string" && getItem(s)?.categorie === "consommable";
   });
 }
 

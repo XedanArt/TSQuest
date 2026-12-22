@@ -40,6 +40,19 @@ export type CategorieItem = "equipement" | "ressource" | "consommable";
 /** Bonus qu'un objet peut apporter aux stats primaires. */
 export type BonusStats = Partial<Record<"force" | "agilite" | "intelligence" | "chance", number>>;
 
+/**
+ * Effet d'un consommable (utilisable depuis les slots rapides de la
+ * bottom bar). Seul l'effet « soin » existe pour l'instant ; d'autres
+ * types (boost, réserve de PA…) viendront plus tard.
+ */
+export interface EffetConsommable {
+  type: "soin";
+  /** Points de vie rendus (plafonné aux PV max). */
+  valeur: number;
+  /** Cooldown après usage, en SECONDES — propre à chaque slot rapide. */
+  cooldown: number;
+}
+
 export interface ItemDef {
   id: string;
   nom: string;
@@ -54,6 +67,8 @@ export interface ItemDef {
   poids?: number;
   /** Catégorie d'affichage du sac ; dérivée si absent (voir en-tête). */
   categorie?: CategorieItem;
+  /** Effet d'un consommable ; absent = non utilisable (slot rapide vide). */
+  effet?: EffetConsommable;
 }
 
 export const ITEMS: readonly ItemDef[] = [
@@ -129,6 +144,23 @@ export const ITEMS: readonly ItemDef[] = [
     poids: 0,
     description: "Bandeau sombre qui semble absorber la lumière autour du doigt.",
   },
+  // ── Consommables (slots rapides de la bottom bar) ────────────────────
+  {
+    id: "potion_de_soin",
+    nom: "Potion de Soin",
+    icone: "🧪",
+    categorie: "consommable",
+    effet: { type: "soin", valeur: 40, cooldown: 30 },
+    description: "Fiole débordant d'un liquide écarlate. Rend 40 points de vie.",
+  },
+  {
+    id: "grande_potion_de_soin",
+    nom: "Grande Potion de Soin",
+    icone: "🍶",
+    categorie: "consommable",
+    effet: { type: "soin", valeur: 100, cooldown: 60 },
+    description: "Gourde généreuse dont la réserve semble inépuisable. Rend 100 points de vie.",
+  },
 ];
 
 /** Lookup par id ; `undefined` si inconnu. */
@@ -139,6 +171,23 @@ export function getItem(id: string): ItemDef | undefined {
 /** Nom lisible d'un objet (repli sur l'id brut si inconnu). */
 export function nomDeItem(id: string): string {
   return getItem(id)?.nom ?? id;
+}
+
+/**
+ * Retire `qte` unités d'un objet de l'inventaire (copie du record).
+ * La quantité ne descend jamais sous 0 ; si elle atteint 0, l'entrée est
+ * supprimée du record (pas de clé à zéro qui traîne).
+ */
+export function perdreItem(
+  inventaire: Record<string, number>,
+  id: string,
+  qte: number,
+): Record<string, number> {
+  const nouveau: Record<string, number> = { ...inventaire };
+  const restante = (nouveau[id] ?? 0) - qte;
+  if (restante <= 0) delete nouveau[id];
+  else nouveau[id] = restante;
+  return nouveau;
 }
 
 /**

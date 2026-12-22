@@ -1398,6 +1398,7 @@
       /* Carrés génériques (slots vides, sorts, boutons système) : taille
          uniforme et figée (--bb-case), aucun redimensionnement possible. */
       .bb-slot {
+        position: relative; /* ancre pour l'overlay de cooldown (.bb-cooldown) */
         width: var(--bb-case);
         height: var(--bb-case);
         flex: 0 0 auto;
@@ -1415,6 +1416,59 @@
       .bb-slot-vide {
         border-style: dashed;
         opacity: 0.55;
+      }
+      /* Slot rapide en recharge : case atténuée + compte à rebours doré. */
+      .bb-slot-cooldown {
+        opacity: 0.6;
+        cursor: not-allowed;
+      }
+      .bb-cooldown {
+        position: absolute;
+        right: 1px;
+        bottom: 0;
+        font-size: 10px;
+        line-height: 1;
+        color: #ffd97a;
+        text-shadow: 0 1px 2px rgba(0, 0, 0, 0.9);
+        pointer-events: none;
+      }
+      /* Cases cliquables des slots rapides (consommables). */
+      .bb-quick .bb-slot-vide {
+        cursor: pointer;
+      }
+      /* Menu d'attribution d'un slot (popup sombre au-dessus de la barre). */
+      .bb-picker {
+        position: fixed;
+        z-index: 90;
+        display: flex;
+        flex-direction: column;
+        gap: 4px;
+        padding: 6px;
+        min-width: 220px;
+        background: rgba(16, 20, 40, 0.97);
+        border: 1px solid rgba(255, 255, 255, 0.22);
+        border-radius: 8px;
+        box-shadow: 0 6px 18px rgba(0, 0, 0, 0.6);
+      }
+      .bb-picker-btn {
+        font: inherit;
+        font-size: 13px;
+        color: #e8e8f0;
+        text-align: left;
+        background: rgba(28, 34, 64, 0.9);
+        border: 1px solid rgba(255, 255, 255, 0.14);
+        border-radius: 5px;
+        padding: 6px 8px;
+        cursor: pointer;
+      }
+      .bb-picker-btn:hover {
+        background: rgba(48, 58, 104, 0.95);
+        border-color: rgba(255, 217, 122, 0.5);
+      }
+      .bb-picker-vide {
+        font-size: 12px;
+        color: #9aa0bd;
+        padding: 6px 8px;
       }
       /* Accent d'élément des sorts (barre gauche colorée, comme le combat). */
       .bb-sort {
