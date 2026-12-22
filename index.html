@@ -125,11 +125,76 @@
         align-content: start;
         justify-content: start;
       }
-      /* Panneau Sorts : léger espace interne pour détacher la grille
-         des bords du panneau et de l'en-tête. */
-      #spellbook .grille-cases {
+      /* Panneau Sorts : deux colonnes comme le Journal — à gauche la
+         grille de sorts (4 par ligne), à droite le descriptif du sort
+         sélectionné. */
+      .sorts-2col {
+        flex: 1 1 auto;
+        min-height: 0;
+        display: flex;
+        flex-direction: row;
+        gap: 12px;
         padding: 14px;
         box-sizing: border-box;
+      }
+      .sorts-colonne-gauche {
+        flex: 0 0 auto;
+        display: grid;
+        grid-template-columns: repeat(4, var(--panneau-case));
+        grid-auto-rows: var(--panneau-case);
+        gap: var(--panneau-gap);
+        align-content: start;
+        justify-content: start;
+        overflow-y: auto;
+        min-height: 0;
+        background: rgba(255, 255, 255, 0.045);
+        border: 1px solid rgba(255, 255, 255, 0.08);
+        border-radius: 8px;
+        padding: 8px;
+        box-sizing: border-box;
+      }
+      .sorts-detail {
+        flex: 1 1 auto;
+        min-width: 0;
+        min-height: 0;
+        overflow-y: auto;
+        display: flex;
+        flex-direction: column;
+        gap: 10px;
+        background: rgba(255, 255, 255, 0.045);
+        border: 1px solid rgba(255, 255, 255, 0.08);
+        border-radius: 8px;
+        padding: 10px;
+        box-sizing: border-box;
+      }
+      .sorts-detail-titre {
+        font-size: 15px;
+        font-weight: bold;
+        color: #ffd479;
+      }
+      .sorts-detail-ligne {
+        padding: 8px 10px;
+        background: rgba(20, 24, 48, 0.9);
+        border: 1px solid rgba(255, 255, 255, 0.14);
+        border-radius: 6px;
+        font-size: 12px;
+      }
+      .sorts-detail-effet {
+        font-style: italic;
+        color: #b9bdd8;
+      }
+      .sorts-detail-vide {
+        flex: 1 1 auto;
+        display: flex;
+        align-items: center;
+        justify-content: center;
+        color: #b9bdd8;
+        font-style: italic;
+      }
+      /* Case de sort sélectionnée dans la colonne gauche. */
+      .sorts-case-active {
+        border-color: #ffd479 !important;
+        background: rgba(44, 54, 96, 0.95) !important;
       }
       /* ── Inventaire : trois colonnes empilées verticalement
          (Équipements / Consommables / Ressources), chacune avec sa

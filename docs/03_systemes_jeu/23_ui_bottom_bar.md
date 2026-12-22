@@ -57,6 +57,8 @@ Chaque panneau se ferme par **Échap**, le bouton ✕ de son en-tête ou un clic
 
 **Convention des titres (22.12.2026)** : les titres de panneaux sont **secs** — « Inventaire », « Sorts », « Journal », « Options », sans sous-titre descriptif (même pour les tooltips des boutons système).
 
+**Sorts — deux colonnes (22.12.2026)** : le panneau Sorts suit le même pattern que le Journal. Colonne gauche : grille fixe de 30 cases en **4 par ligne** (classes dédiées `.sorts-colonne-gauche`), cases remplies cliquables pour sélectionner un sort. Colonne droite (`.sorts-detail`) : descriptif du sort sélectionné (nom, élément, coût PA, portée, zone, puissance, effet), ou message d'invite tant qu'aucune sélection n'existe. La sélection est re-validée à chaque rendu et remise à zéro à la fermeture. Les cases affichent l'icône seule (le nom se lit dans le détail), la tooltip partageant `infoBulleSort`.
+
 **Inventaire — icônes seules + vue détail** : les cases des trois colonnes (Équipements / Consommables / Ressources) et les slots d'équipement n'affichent **que l'icône** (+ badge `×N` pour les quantités). Le nom et la description d'un objet se lisent dans la **vue dédiée `.sac-detail`** : bandeau permanent en bas du volet droit (rectangle vide par défaut), rempli au survol d'une case remplie (grande icône, nom, description). Les cases des colonnes utilisent `--sac-case` (44px), plus petit que `--panneau-case` (56px, partagé avec Sorts/bottom bar) ; les slots silhouette mesurent 48px.
 
 ## Étends futurs
