@@ -6,7 +6,7 @@
  * « touche pressée » du clavier.
  *
  * Ordre des systèmes (chaque étape ajoute la sienne) :
- *   movement → marker → render → hud → bottom-bar → dialogue → journal → fiche → save
+ *   movement → marker → render → hud → bottom-bar → minimap → dialogue → journal → fiche → save
  */
 import { Application, Container } from "pixi.js";
 import { BG_COLOR, GRID_HEIGHT, GRID_WIDTH, WORLD_SEED } from "./game/config";
@@ -27,6 +27,7 @@ import { setupKeyboard, endFrame } from "./input/keyboard";
 import { setupMouse } from "./input/mouse";
 import { setupCombatUi, type CombatUi } from "./systems/combat_ui";
 import { setupBottomBar } from "./systems/bottom_bar";
+import { setupMinimap } from "./systems/minimap";
 import { setupJournal } from "./systems/journal";
 import { setupCharacterSheet } from "./systems/character_sheet";
 import { setupDialogue } from "./systems/dialogue";
@@ -381,6 +382,7 @@ async function main(): Promise<void> {
       if (index === 0) fiche.api.toggle(); // bouton 🎒 → Sac (équipement + inventaire)
       if (index === 1) journal.api.toggle(); // bouton 📜 → Journal
     }),
+    setupMinimap(player, map, mustPresent<HTMLElement>("bottom-bar")), // mini map (canvas 1 px/tuile)
     dialogue.system,                // clavier de dialogue (Espace/Entrée/E/Échap)
     journal.system,                 // panneau Journal (Échap ferme, re-render par signature)
     fiche.system,                   // panneau Fiche (Échap ferme, re-render par signature)

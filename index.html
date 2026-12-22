@@ -924,6 +924,26 @@
       #bottom-bar.cache {
         display: none;
       }
+      /* 5. Mini map : canvas 18×18 px (1 px = 1 tuile) agrandi par le CSS,
+         `image-rendering: pixelated` pour rester net. Elle est volontairement
+         plus haute que la barre : alignée en bas, elle déborde vers le haut.
+         Taille FIGÉE dérivée des mêmes variables que les cases (--bb-case). */
+      .bb-minimap {
+        flex: 0 0 auto;
+        align-self: flex-end;
+        width: calc(var(--bb-case) * 4 + var(--bb-gap) * 3);
+        height: calc(var(--bb-case) * 4 + var(--bb-gap) * 3);
+        border: 1px solid rgba(255, 255, 255, 0.25);
+        border-radius: 4px;
+        overflow: hidden;
+        background: rgba(20, 24, 48, 0.9);
+      }
+      .bb-minimap canvas {
+        display: block;
+        width: 100%;
+        height: 100%;
+        image-rendering: pixelated;
+      }
       /* 1. Orbe de PV : remplissage « liquide » rouge + portrait + texte. */
       .bb-hp {
         flex: 0 0 auto;

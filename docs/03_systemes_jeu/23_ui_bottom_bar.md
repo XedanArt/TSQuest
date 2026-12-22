@@ -10,6 +10,7 @@ Une barre épaisse fixée en bas de l'écran (`#bottom-bar`), visible en permane
 2. **Grille rapide 2×2** — **4 emplacements vides définitifs** (pointillés, numérotés), réservés aux **potions / consommables**. Les items équipés n'y sont **plus** affichés.
 3. **Barre de sorts centrale** — grille **fixe de 3 rangées × 10 colonnes (30 cases)** ; les sorts remplissent la grille de gauche à droite, le reste est complété par des **cases vides visibles** (principe : « plutôt des cases vides que rien »). Chaque carré de sort a une **barre gauche colorée selon l'élément** (palette identique au panneau de combat). Survol = tooltip (nom, coût PA, portée, effet).
 4. **Boutons système 4×2** — 🎒 sac, 📜 journal, 📖, ⚙️ (câblés) + **4 emplacements réservés** (pointillés, non cliquables) pour anticiper de futurs panneaux.
+5. **Mini map** (22.12.2026) — vue de dessus de la carte tout à droite, plus haute que la barre (déborde vers le haut). Voir [26_minimap.md](26_minimap.md).
 
 ## Dimensions figées (CSS variables)
 

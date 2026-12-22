@@ -1,0 +1,122 @@
+/**
+ * Mini map : vue de dessus simplifiée de la carte, affichée à droite de
+ * la bottom bar (plus haute qu'elle : elle déborde vers le haut).
+ *
+ * Principe : un tout petit `<canvas>` de GRID_WIDTH × GRID_HEIGHT pixels
+ * (1 pixel = 1 tuile), agrandi par le CSS (`image-rendering: pixelated`) —
+ * pas de dépendance de rendu, la mini map reste fidèle à la couche « jeu ».
+ *
+ * Contenu dessiné :
+ *  - tuiles praticables (fond sombre) / bloquées (rochers, plus clair) ;
+ *  - les PNJ (or) et les créatures (rouge), via le monde ECS ;
+ *  - le joueur (vert), redessiné à chaque changement de case.
+ *
+ * Comme les autres systèmes de la bottom bar, le dessin est mis en cache
+ * par signature : le canvas n'est repeint que lorsque la position du joueur
+ * ou la présence/position des créatures change — jamais à chaque frame.
+ */
+import { GRID_HEIGHT, GRID_WIDTH } from "../game/config";
+import type { TileMap } from "../game/map";
+import type { GameWorld, PlayerEntity, System } from "../game/world";
+
+/** Couleurs de la mini map (fond sombre cohérent avec la bottom bar). */
+const COULEURS = {
+  sol: "#1a2038",
+  rocher: "#4a5378",
+  pnj: "#ffd76b",
+  creature: "#ff6b6b",
+  joueur: "#7CFC9A",
+} as const;
+
+function couleurSol(map: TileMap, x: number, z: number): string {
+  return map.walkable[z * map.width + x] === 1 ? COULEURS.sol : COULEURS.rocher;
+}
+
+/**
+ * Construit la mini map dans `el` (le `<div id="bottom-bar">` du HTML —
+ * le canvas y est ajouté en dernier enfant, donc tout à droite) et retourne
+ * le système de rafraîchissement (à ajouter à la boucle).
+ */
+export function setupMinimap(
+  player: PlayerEntity,
+  map: TileMap,
+  el: HTMLElement,
+): System {
+  // ── Structure : conteneur + canvas 1px/tuile, construits UNE fois ──────
+  const conteneur = document.createElement("div");
+  conteneur.className = "bb-minimap";
+  const canvas = document.createElement("canvas");
+  canvas.width = GRID_WIDTH;
+  canvas.height = GRID_HEIGHT;
+  conteneur.appendChild(canvas);
+  el.appendChild(conteneur);
+
+  const ctx = canvas.getContext("2d");
+  if (ctx === null) {
+    // Canvas 2D indisponible (environnement exotique) : on désactive proprement.
+    conteneur.style.display = "none";
+    return () => undefined;
+  }
+
+  // Calque STATIQUE (sol + rochers + PNJ, qui ne bougent jamais) dessiné
+  // une seule fois hors écran, puis recopié tel quel à chaque rafraîchissement.
+  const statique = document.createElement("canvas");
+  statique.width = GRID_WIDTH;
+  statique.height = GRID_HEIGHT;
+  const ctxStatique = statique.getContext("2d");
+  if (ctxStatique !== null) {
+    for (let z = 0; z < GRID_HEIGHT; z++) {
+      for (let x = 0; x < GRID_WIDTH; x++) {
+        ctxStatique.fillStyle = couleurSol(map, x, z);
+        ctxStatique.fillRect(x, z, 1, 1);
+      }
+    }
+  }
+
+  let last = "";
+
+  /** Position d'une entité si elle a une grille, sinon null. */
+  function pos(e: { grid?: { x: number; z: number } }): string | null {
+    return e.grid === undefined ? null : `${e.grid.x},${e.grid.z}`;
+  }
+
+  return (world: GameWorld, _dt) => {
+    void _dt;
+    const pj = pos(player);
+    // Signature : position du joueur + créatures vivantes (meurtre → redraw).
+    const creatures: string[] = [];
+    for (const e of world.entities) {
+      if (e.foe !== undefined) {
+        const p = pos(e);
+        if (p !== null) creatures.push(p);
+      }
+    }
+    const key = `${pj}|${creatures.sort().join(";")}`;
+    if (key === last) return;
+    last = key;
+
+    // 1. Fond statique (sol, rochers, PNJ).
+    ctx.clearRect(0, 0, GRID_WIDTH, GRID_HEIGHT);
+    ctx.drawImage(statique, 0, 0);
+
+    // 2. PNJ (or, immobiles) puis créatures (rouge).
+    ctx.fillStyle = COULEURS.pnj;
+    for (const e of world.entities) {
+      if (e.grid !== undefined && e.foe === undefined && e.avatar === undefined) {
+        ctx.fillRect(e.grid.x, e.grid.z, 1, 1);
+      }
+    }
+    ctx.fillStyle = COULEURS.creature;
+    for (const c of creatures) {
+      const [x, z] = c.split(",").map(Number);
+      ctx.fillRect(x, z, 1, 1);
+    }
+
+    // 3. Joueur (vert), toujours au-dessus.
+    if (pj !== null) {
+      const [x, z] = pj.split(",").map(Number);
+      ctx.fillStyle = COULEURS.joueur;
+      ctx.fillRect(x, z, 1, 1);
+    }
+  };
+}
