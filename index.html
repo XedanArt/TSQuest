@@ -718,56 +718,53 @@
         border-top: 1px solid rgba(255, 255, 255, 0.1);
         padding-top: 6px;
       }
-      /* Panneau de combat (P2) : bas-centre, piloté par combat_ui.ts.
-         display:none par défaut ; la classe .visible l'affiche pendant un combat. */
+      /* Panneau de combat (P2) : une section de la bottom bar, piloté par
+         combat_ui.ts. display:none par défaut ; la classe .visible l'affiche
+         pendant un combat. L'ordre visuel dans la barre est fixé par le bloc
+         « ordre des sections » (voir #bottom-bar plus bas). */
       #combat {
         display: none;
-        position: fixed;
-        /* Posé AU-DESSUS de la bottom bar (jamais de chevauchement :
-           la barre reste visible pendant le combat depuis le 22.12). */
-        bottom: calc(var(--bb-case) * 3 + var(--bb-gap) * 2 + 16px + 12px);
-        left: 50%;
-        transform: translateX(-50%);
-        width: min(680px, calc(100vw - 24px));
+        align-items: center;
+        gap: 8px;
         color: #e8e8f0;
-        font: 13px/1.5 "Consolas", "Menlo", monospace;
-        background: rgba(10, 12, 30, 0.92);
-        border: 1px solid rgba(255, 255, 255, 0.2);
-        border-radius: 10px;
-        padding: 10px 14px;
+        font: 12px/1.4 "Consolas", "Menlo", monospace;
+        background: rgba(20, 24, 48, 0.6);
+        border: 1px solid rgba(255, 255, 255, 0.14);
+        border-radius: 8px;
+        padding: 4px 8px;
         box-sizing: border-box;
-        z-index: 8;
+        height: calc(var(--bb-case) * 3 + var(--bb-gap) * 2);
       }
       #combat.visible {
-        display: block;
+        display: flex;
       }
       /* En-tête : carte ennemie | phase centrale | carte joueur. */
       #combat .combat-header {
         display: flex;
         align-items: center;
-        gap: 12px;
-        margin-bottom: 8px;
+        gap: 6px;
+        flex: 0 0 auto;
       }
       #combat .combat-card {
-        flex: 1 1 0;
-        min-width: 0;
+        flex: 0 0 auto;
+        display: flex;
+        flex-direction: column;
+        align-items: center;
+        gap: 2px;
       }
-      #combat .combat-card-nom {
-        font-size: 13px;
-        font-weight: bold;
-        white-space: nowrap;
-        overflow: hidden;
-        text-overflow: ellipsis;
-      }
-      #combat .combat-card-nom-foe {
-        color: #ff9a9a;
-      }
-      #combat .combat-card-nom-joueur {
-        color: #7cfc8a;
-      }
-      #combat .combat-card-pv {
-        font-size: 11px;
-        color: #c9cde6;
+      /* Carte image seule (emoji portrait), style Dofus/BG3 ; le nom est
+         disponible en infobulle (title) au survol. */
+      #combat .combat-card-portrait {
+        font-size: 20px;
+        line-height: 1;
+        width: calc(var(--bb-case) + 4px);
+        height: calc(var(--bb-case) + 4px);
+        display: flex;
+        align-items: center;
+        justify-content: center;
+        background: rgba(255, 255, 255, 0.06);
+        border: 1px solid rgba(255, 255, 255, 0.18);
+        border-radius: 6px;
       }
       #combat .combat-phase {
         flex: 0 0 auto;
@@ -783,7 +780,7 @@
         color: #ff9a9a;
       }
       #combat .combat-bar {
-        height: 10px;
+        height: 5px;
         background: rgba(255, 255, 255, 0.08);
         border-radius: 5px;
         overflow: hidden;
@@ -1323,6 +1320,16 @@
         height: 100%;
         image-rendering: pixelated;
       }
+      /* Ordre visuel des sections : le panneau #combat est le premier
+         enfant du HTML (inséré avant les sections JS) mais doit s'afficher
+         entre la barre de sorts et les boutons de combat. */
+      .bb-hp { order: 1; }
+      .bb-quick { order: 2; }
+      .bb-spells { order: 3; }
+      #combat { order: 4; }
+      .bb-combat { order: 5; }
+      .bb-system { order: 6; }
+      .bb-minimap { order: 7; }
       /* 1. Orbe de PV : remplissage « liquide » rouge + portrait + texte. */
       .bb-hp {
         flex: 0 0 auto;
@@ -1516,12 +1523,22 @@
         height: calc(var(--bb-case) * 3 + var(--bb-gap) * 2);
       }
       .bb-combat.cache { display: none; }
+      /* Boutons d'action empilés verticalement à gauche de la section
+         (3 boutons × une rangée de la barre + gaps = hauteur de la section). */
+      .bb-combat-boutons {
+        display: flex;
+        flex-direction: column;
+        gap: 3px;
+        flex: 0 0 auto;
+      }
       .bb-combat-btn {
         cursor: pointer;
-        font-size: 12px;
+        font-size: 11px;
+        width: 118px;
         white-space: nowrap;
+        overflow: hidden;
         padding: 0 6px;
-        height: calc(var(--bb-case) * 2 + var(--bb-gap));
+        height: calc(var(--bb-case) - 6px);
       }
       .bb-combat-btn:disabled {
         opacity: 0.4;
@@ -1532,9 +1549,12 @@
         background: rgba(44, 54, 96, 0.95);
       }
       .bb-combat-log {
-        width: 150px;
+        flex: 1 1 0;
+        min-width: 110px;
+        max-width: 220px;
         height: calc(var(--bb-case) * 3 + var(--bb-gap) * 2 - 8px);
         overflow-y: auto;
+        overflow-x: hidden;
         font-size: 10px;
         line-height: 1.35;
         color: #b9bdd8;
@@ -1565,13 +1585,12 @@
   <body>
     <div id="app"></div>
     <div id="fiche-perso"></div>
-    <div id="bottom-bar"></div>
+    <div id="bottom-bar"><div id="combat"></div></div>
     <div id="dialogue"></div>
     <div id="journal"></div>
     <div id="fiche"></div>
     <div id="spellbook"></div>
     <div id="options"></div>
-    <div id="combat"></div>
     <button id="new-game">Nouvelle partie</button>
     <script type="module" src="/src/main.ts"></script>
   </body>

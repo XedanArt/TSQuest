@@ -29,6 +29,8 @@ export interface EnemyAttaque {
 export interface EnemyDef {
   id: string;
   nom: string;
+  /** Emoji portrait placeholder (sera remplacé par un asset en fin de projet). */
+  emoji: string;
   /** Couleur de la tuile (même convention que les PNJ). */
   couleur: number;
   pvMax: number;
@@ -58,6 +60,7 @@ export const ENEMIES: readonly EnemyDef[] = [
   {
     id: "rongeur_des_tunnels",
     nom: "Rongeur des Tunnels",
+    emoji: "🐀",
     couleur: 0x9ad0ff,
     pvMax: 40,
     pa: 3,
@@ -79,6 +82,7 @@ export const ENEMIES: readonly EnemyDef[] = [
   {
     id: "flamme_sauvage",
     nom: "Flamme Sauvage",
+    emoji: "🔥",
     couleur: 0xff7a4d,
     pvMax: 55,
     pa: 3,
@@ -100,6 +104,7 @@ export const ENEMIES: readonly EnemyDef[] = [
   {
     id: "ombre_rampante",
     nom: "Ombre Rampante",
+    emoji: "🌑",
     couleur: 0x8a6fd0,
     pvMax: 70,
     pa: 4,

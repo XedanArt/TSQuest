@@ -26,6 +26,7 @@ import { sortsDeJoueur } from "../game/spells";
 import type { IsFree } from "../game/pathfinding";
 import type { Sort } from "../game/spells";
 import type { PlayerEntity } from "../game/world";
+import { PORTRAIT_PAR_ORIGINE } from "./bottom_bar";
 
 export interface CombatUiDeps {
   /** Conteneur du panneau (div vide `#combat` dans index.html). */
@@ -83,30 +84,27 @@ export function setupCombatUi(deps: CombatUiDeps): CombatUi {
   const entete = document.createElement("div");
   entete.className = "combat-header";
 
-  // Carte ennemie (gauche) : nom, barre de PV, texte PV.
+  // Carte ennemie (gauche) : portrait emoji + barre de PV fine (style Dofus).
   const carteEnnemi = document.createElement("div");
   carteEnnemi.className = "combat-card";
-  const nomEnnemi = document.createElement("div");
-  nomEnnemi.className = "combat-card-nom combat-card-nom-foe";
+  const portraitEnnemi = document.createElement("div");
+  portraitEnnemi.className = "combat-card-portrait";
   const barreEnnemi = barre("combat-bar-fill combat-bar-fill-foe");
-  const textePvEnnemi = document.createElement("div");
-  textePvEnnemi.className = "combat-card-pv";
-  carteEnnemi.append(nomEnnemi, barreEnnemi.conteneur, textePvEnnemi);
+  carteEnnemi.append(portraitEnnemi, barreEnnemi.conteneur);
 
   // Indicateur de phase (centre) : « préparé », « votre tour » puis résultat.
   const phase = document.createElement("div");
   phase.className = "combat-phase";
 
-  // Carte joueur (droite) : nom, barre de PV, pips de PA.
+  // Carte joueur (droite) : portrait emoji + barre de PV fine + pips de PA.
   const carteJoueur = document.createElement("div");
   carteJoueur.className = "combat-card combat-card-droite";
-  const nomJoueur = document.createElement("div");
-  nomJoueur.className = "combat-card-nom combat-card-nom-joueur";
-  nomJoueur.textContent = "Vous";
+  const portraitJoueur = document.createElement("div");
+  portraitJoueur.className = "combat-card-portrait";
   const barreJoueur = barre("combat-bar-fill");
   const pipsPa = document.createElement("div");
   pipsPa.className = "combat-pa-pips";
-  carteJoueur.append(nomJoueur, barreJoueur.conteneur, pipsPa);
+  carteJoueur.append(portraitJoueur, barreJoueur.conteneur, pipsPa);
 
   entete.append(carteEnnemi, phase, carteJoueur);
 
@@ -157,8 +155,8 @@ export function setupCombatUi(deps: CombatUiDeps): CombatUi {
     distance.textContent = `portée 0-1 · distance actuelle : ${session.distanceCible()}`;
     barreJoueur.remplissage.style.width = `${Math.round((e.pvJoueur / e.pvMaxJoueur) * 100)}%`;
     barreEnnemi.remplissage.style.width = `${Math.round((e.pvEnnemi / Math.max(1, e.pvMaxEnnemi)) * 100)}%`;
-    textePvEnnemi.textContent = `${e.pvEnnemi}/${e.pvMaxEnnemi} PV`;
     barreEnnemi.conteneur.setAttribute("title", `${foeCourant?.foe.def.nom ?? "Ennemi"} : ${e.pvEnnemi}/${e.pvMaxEnnemi} PV`);
+    carteEnnemi.setAttribute("title", `${foeCourant?.foe.def.nom ?? "Ennemi"} : ${e.pvEnnemi}/${e.pvMaxEnnemi} PV`);
     majPips(e.paJoueur, e.paMaxJoueur);
 
     if (fin !== null && !finDeclaree) {
@@ -220,7 +218,10 @@ export function setupCombatUi(deps: CombatUiDeps): CombatUi {
     distance.hidden = false;
     lignesLog = [];
     totalLignes = 0;
-    nomEnnemi.textContent = foe.foe.def.nom;
+    portraitEnnemi.textContent = foe.foe.def.emoji;
+    carteEnnemi.setAttribute("title", foe.foe.def.nom);
+    portraitJoueur.textContent = PORTRAIT_PAR_ORIGINE[player.avatar!.origineId] ?? "👤";
+    carteJoueur.setAttribute("title", "Vous");
     phase.textContent = "⚔️ Combat préparé — cliquez sur « Prêt »";
     bContinuer.hidden = true;
     sortsCourants = sortsDeJoueur(player.avatar!.origineId, player.avatar!.voieId);

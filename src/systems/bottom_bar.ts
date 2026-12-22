@@ -333,7 +333,11 @@ export function setupBottomBar(
   const bFrappe = boutonCombat("🗡️ Frappe", "Attaque basique neutre — portée 0-1 case");
   const bFin = boutonCombat("⏭️ Fin du tour", "Terminer votre tour (phase ennemie)");
   const combatLog = div("bb-combat-log");
-  combatSection.append(bPret, bFrappe, bFin, combatLog);
+  // Boutons empilés verticalement à gauche (3 × une rangée de la barre),
+  // mini-log à droite : tout est contenu dans la hauteur de la barre.
+  const boutonsCombat = div("bb-combat-boutons");
+  boutonsCombat.append(bPret, bFrappe, bFin);
+  combatSection.append(boutonsCombat, combatLog);
 
   if (combat !== undefined) {
     bPret.addEventListener("click", () => combat.preter());

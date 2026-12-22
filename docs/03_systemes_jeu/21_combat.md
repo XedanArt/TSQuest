@@ -117,11 +117,14 @@ le spawn, l'IA et le panneau suivent les données.
 ## L'UI (`combat_ui.ts` + CSS dans `index.html`)
 
 - Panneau DOM `#combat`, pur HTML/CSS (cohérent avec ADR-005 : l'UI ne passe
-  pas par Pixi). Position : **bas-centre** (largeur `min(760px, écran)`).
-- En-tête flex : carte ennemie (nom + barre rouge + texte PV) | phase centrale
-  (« ⚔️ Votre tour », puis « 🏆 Victoire ! » / « 💀 Défaite… ») | carte joueur
-  (« Vous » + barre verte + **pips de PA** : losanges CSS `rotate(45deg)`,
-  remplis = disponibles).
+  pas par Pixi). **Depuis le 23.12.2026 : une section DANS la bottom bar**
+  (entre la barre de sorts et les boutons système ; ordre garanti par des
+  règles CSS `order`, le panneau étant le premier enfant du HTML).
+- En-tête flex : carte ennemie (**emoji portrait seul**, infobulle = nom) |
+  phase centrale (« ⚔️ Votre tour », puis « 🏆 Victoire ! » /
+  « 💀 Défaite… ») | carte joueur (**portrait du joueur**, infobulle « Vous »)
+  + **pips de PA** : losanges CSS `rotate(45deg)`, remplis = disponibles.
+  Les noms ne sont plus affichés sur les cartes (choix Dofus/BG3 : image seule).
 - Boutons de sorts accentués par élément (`data-element` → bordure gauche
   colorée : feu/air/eau/terre/neutre) ; tooltip natif via `title` :
   effet, coût PA, portée, zone, Voie.
