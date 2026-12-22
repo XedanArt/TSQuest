@@ -1,8 +1,10 @@
 /**
  * Journal (livre de quêtes) : panneau modal DOM ouvert depuis le bouton 📜
- * de la bottom bar. Deux onglets :
- *   - « Quêtes » : les entrées du QuestLog, triées par état
- *     (à rendre > en cours > terminée), avec badge et progression ;
+ * de la bottom bar. Partage le châssis commun (--panneau-largeur /
+ * --panneau-hauteur) avec Inventaire, Sorts, Options. Deux onglets :
+ *   - « Quêtes » : DEUX COLONNES fixes — à gauche la liste des quêtes
+ *     (icône d'état + nom, scroll interne sans redimensionner le
+ *     panneau), à droite le détail de la quête sélectionnée ;
  *   - « Informations » : placeholder (« bientôt »), réservé au lore/
  *     bestiaire plus tard.
  *
@@ -48,6 +50,10 @@ export function setupJournal(container: HTMLElement, questLog: QuestLog): { api:
   let ouvert = false;
   let onglet: Onglet = "quetes";
   let lastSignature = "";
+  /** Quête sélectionnée dans la colonne de liste (null = aucune /
+   *  re-validée à chaque render : si elle a disparu, la première
+   *  s'affiche). */
+  let selectionId: string | null = null;
 
   const signature = (): string => {
     if (!ouvert) return "fermé";
@@ -55,7 +61,7 @@ export function setupJournal(container: HTMLElement, questLog: QuestLog): { api:
       .entrees()
       .map(({ def, entry }) => `${def.id}:${entry.etat}:${entry.progression}`)
       .join("|");
-    return `${onglet}|${quetes}`;
+    return `${onglet}|${selectionId ?? ""}|${quetes}`;
   };
 
   // ── Construction de la structure (une seule fois) ──────────────────────
@@ -71,7 +77,9 @@ export function setupJournal(container: HTMLElement, questLog: QuestLog): { api:
   btnFermer.textContent = "✕";
   btnFermer.title = "Fermer (Échap)";
   btnFermer.addEventListener("click", () => api.close());
-  header.append(titre, onglets, btnFermer);
+  const iconeHeader = div("panneau-icone");
+  iconeHeader.textContent = "📜";
+  header.append(iconeHeader, titre, onglets, btnFermer);
   const contenu = div("journal-contenu");
   panel.append(header, contenu);
   container.appendChild(panel);
@@ -126,9 +134,61 @@ export function setupJournal(container: HTMLElement, questLog: QuestLog): { api:
       contenu.appendChild(vide);
       return;
     }
-    for (const { def, entry } of entrees) {
-      contenu.appendChild(carteQuete(def, entry));
+
+    // Re-validation de la sélection : si la quête sélectionnée n'existe
+    // plus (retournée, etc.), on tombe sur la première.
+    if (selectionId === null || !entrees.some((e) => e.def.id === selectionId)) {
+      selectionId = entrees[0].def.id;
     }
+
+    contenu.appendChild(colonneListe(entrees));
+    contenu.appendChild(colonneDetail(entrees));
+  }
+
+  /** Icône d'état d'une quête (liste de gauche). */
+  function iconeEtat(etat: QuestEtat): string {
+    if (etat === "a_rendre") return "🔔";
+    if (etat === "active") return "🔹";
+    return "✅";
+  }
+
+  /** Colonne gauche : liste des quêtes (icône d'état + nom). Le scroll
+   *  interne ne redimensionne jamais le panneau. */
+  function colonneListe(entrees: ReturnType<QuestLog["entrees"]>): HTMLDivElement {
+    const conteneur = div("journal-2col");
+    const liste = div("journal-liste");
+    for (const { def, entry } of entrees) {
+      const ligne = div("journal-liste-ligne" + (def.id === selectionId ? " actif" : ""));
+      const icone = div("journal-liste-icone");
+      icone.textContent = iconeEtat(entry.etat);
+      const nom = div("journal-liste-nom");
+      nom.textContent = def.titre;
+      ligne.append(icone, nom);
+      ligne.classList.add("clicable");
+      ligne.addEventListener("click", () => {
+        if (selectionId !== def.id) {
+          selectionId = def.id;
+          render();
+        }
+      });
+      liste.appendChild(ligne);
+    }
+    conteneur.appendChild(liste);
+    return conteneur;
+  }
+
+  /** Colonne droite : détail de la quête sélectionnée (scroll interne). */
+  function colonneDetail(entrees: ReturnType<QuestLog["entrees"]>): HTMLDivElement {
+    const detail = div("journal-detail");
+    const selectionnee = entrees.find((e) => e.def.id === selectionId);
+    if (selectionnee === undefined) {
+      const vide = div("journal-detail-vide");
+      vide.textContent = "Sélectionne une quête à gauche.";
+      detail.appendChild(vide);
+      return detail;
+    }
+    detail.appendChild(carteQuete(selectionnee.def, selectionnee.entry));
+    return detail;
   }
 
   /** Carte d'une entrée de quête : titre, badge, donneur, objectif, progression. */

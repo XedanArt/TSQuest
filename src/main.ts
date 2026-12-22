@@ -6,7 +6,7 @@
  * « touche pressée » du clavier.
  *
  * Ordre des systèmes (chaque étape ajoute la sienne) :
- *   movement → marker → render → hud → bottom-bar → minimap → dialogue → journal → fiche → save
+ *   movement → marker → render → hud → bottom-bar → minimap → dialogue → journal → fiche → spellbook → options → save
  */
 import { Application, Container } from "pixi.js";
 import { BG_COLOR, GRID_HEIGHT, GRID_WIDTH, WORLD_SEED } from "./game/config";
@@ -30,6 +30,8 @@ import { setupBottomBar } from "./systems/bottom_bar";
 import { setupMinimap } from "./systems/minimap";
 import { setupJournal } from "./systems/journal";
 import { setupCharacterSheet } from "./systems/character_sheet";
+import { setupSpellbook } from "./systems/spellbook";
+import { setupOptions } from "./systems/options";
 import { setupDialogue } from "./systems/dialogue";
 import { setupHud } from "./systems/hud";
 import { setupMarker } from "./systems/marker";
@@ -281,6 +283,11 @@ async function main(): Promise<void> {
     persister,
   );
 
+  // Panneaux Sorts et Options : même châssis commun que Journal/Fiche
+  // (taille fixe quel que soit le contenu). Boutons 📖 (index 2) et ⚙️ (3).
+  const spellbook = setupSpellbook(player, mustPresent<HTMLElement>("spellbook"));
+  const options = setupOptions(mustPresent<HTMLElement>("options"));
+
   // Handler des boutons de conversation (vue Hades-like) : les ids sont
   // structurés « action:questId » (accepter / refuser / valider).
   const onConversationAction = (actionId: string): void => {
@@ -360,6 +367,8 @@ async function main(): Promise<void> {
     dialogue.api.close();
     fiche.api.close();
     journal.api.close();
+    spellbook.api.close();
+    options.api.close();
     lastSavedKey = "";
     // Nouveau choix d'Origine PUIS de Voie : l'avatar est recalculé
     // (niveau 1, XP et inventaire remis à zéro) puis sauvegardé.
@@ -379,13 +388,17 @@ async function main(): Promise<void> {
     setupRender(),                  // synchronise les vues Pixi avec les données
     setupHud(player, mustPresent<HTMLElement>("hud")),
     setupBottomBar(player, mustPresent<HTMLElement>("bottom-bar"), (index) => {
-      if (index === 0) fiche.api.toggle(); // bouton 🎒 → Sac (équipement + inventaire)
+      if (index === 0) fiche.api.toggle(); // bouton 🎒 → Inventaire (équipement + objets)
       if (index === 1) journal.api.toggle(); // bouton 📜 → Journal
+      if (index === 2) spellbook.api.toggle(); // bouton 📖 → Sorts
+      if (index === 3) options.api.toggle(); // bouton ⚙️ → Options
     }),
     setupMinimap(player, map, mustPresent<HTMLElement>("bottom-bar")), // mini map (canvas 1 px/tuile)
     dialogue.system,                // clavier de dialogue (Espace/Entrée/E/Échap)
     journal.system,                 // panneau Journal (Échap ferme, re-render par signature)
-    fiche.system,                   // panneau Fiche (Échap ferme, re-render par signature)
+    fiche.system,                   // panneau Inventaire (Échap ferme, re-render par signature)
+    spellbook.system,               // panneau Sorts (Échap ferme, re-render par signature)
+    options.system,                 // panneau Options (Échap ferme)
     saveSystem,                    // persistance localStorage
   ];
 

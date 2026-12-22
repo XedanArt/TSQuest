@@ -9,9 +9,9 @@
  *  3. **Barre de sorts** : grille FIXE de 3 rangées × 10 colonnes ; les
  *     sorts connus remplissent les cases de gauche à droite, le reste est
  *     composé de cases vides (jamais de « vide » → taille toujours stable).
- *  4. **Boutons système** (grille 4×2) : 4 boutons réels (dont 🎒 Sac et
- *     📜 Journal) + 4 emplacements réservés à venir, pour anticiper la
- *     place des futurs panneaux.
+ *  4. **Boutons système** (grille 4×2) : 4 boutons réels (🎒 Inventaire,
+ *     📜 Journal, 📖 Sorts, ⚙️ Options) + 4 emplacements réservés à
+ *     venir, pour anticiper la place des futurs panneaux.
  *
  * Toutes les cases utilisent la même taille (variable CSS `--bb-case`) et
  * la hauteur de la barre est figée : aucun élément ne peut redimensionner.
@@ -45,8 +45,9 @@ export const PORTRAIT_PAR_ORIGINE: Record<string, string> = {
   nyraneide: "🌿",
 };
 
-/** Icône placeholder par élément (même palette que le panneau de combat). */
-const ICON_PAR_ELEMENT: Record<ElementId, string> = {
+/** Icône placeholder par élément (même palette que le panneau de combat).
+ * Exporté : le panneau Sorts (spellbook.ts) s'en sert pour ses cases. */
+export const ICON_PAR_ELEMENT: Record<ElementId, string> = {
   feu: "🔥",
   air: "💨",
   eau: "💧",
@@ -54,11 +55,12 @@ const ICON_PAR_ELEMENT: Record<ElementId, string> = {
   neutre: "⚔️",
 };
 
-/** Boutons système : [icône, tooltip]. 🎒 (Sac) et 📜 (Journal) sont câblés. */
+/** Boutons système : [icône, tooltip]. Les 4 index sont câblés dans main.ts
+ * (0=🎒 Inventaire, 1=📜 Journal, 2=📖 Sorts, 3=⚙️ Options). */
 const BOUTONS_SYSTEME: readonly (readonly [string, string])[] = [
-  ["🎒", "Sac — équipement & inventaire"],
+  ["🎒", "Inventaire — équipement & objets"],
   ["📜", "Journal — quêtes & informations"],
-  ["📖", "Livre des sorts — à venir"],
+  ["📖", "Sorts — sorts connus"],
   ["⚙️", "Options — à venir"],
 ];
 
@@ -68,8 +70,9 @@ function div(cls: string): HTMLDivElement {
   return d;
 }
 
-/** Tooltip d'un sort de la barre : nom, coût PA, portée, effet. */
-function infoBulleSort(sort: Sort): string {
+/** Tooltip d'un sort : nom, coût PA, portée, effet. Exporté : le panneau
+ * Sorts (spellbook.ts) réutilise exactement le même texte. */
+export function infoBulleSort(sort: Sort): string {
   const portee =
     sort.porteeMin === sort.porteeMax
       ? `portée ${sort.porteeMin}`
@@ -82,7 +85,8 @@ function infoBulleSort(sort: Sort): string {
  * et retourne le système de rafraîchissement (à ajouter à la boucle).
  *
  * @param onSysClick - (optionnel) appelé avec l'index du bouton système
- * cliqué (0=🎒 1=📜 2=📖 3=⚙️). main.ts branche l'index 1 sur le Journal.
+ * cliqué (0=🎒 Inventaire, 1=📜 Journal, 2=📖 Sorts, 3=⚙️ Options).
+ * main.ts branche les 4 index sur les panneaux correspondants.
  */
 export function setupBottomBar(
   player: PlayerEntity,

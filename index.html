@@ -15,6 +15,198 @@
       canvas {
         display: block;
       }
+      /* ── Châssis unifié des panneaux modaux : Inventaire, Journal,
+         Sorts et Options ont TOUS la même dimension fixe, quel que soit
+         le contenu (--panneau-largeur / --panneau-hauteur). Les cases
+         internes utilisent --panneau-case pour rester homogènes. ── */
+      :root {
+        --panneau-largeur: min(880px, 94vw);
+        --panneau-hauteur: min(680px, 86vh);
+        --panneau-case: 56px;
+        --panneau-gap: 8px;
+      }
+      /* Carré doré de l'en-tête : icône du panneau avant le titre. */
+      .panneau-icone {
+        flex: 0 0 auto;
+        width: 28px;
+        height: 28px;
+        display: flex;
+        align-items: center;
+        justify-content: center;
+        font-size: 15px;
+        border: 1px solid rgba(255, 212, 121, 0.5);
+        border-radius: 6px;
+        background: rgba(20, 24, 48, 0.9);
+        box-sizing: border-box;
+      }
+      /* Corps d'un panneau : remplit l'espace restant sous le header. */
+      .panneau-corps {
+        flex: 1 1 auto;
+        min-height: 0;
+        display: flex;
+        flex-direction: column;
+        overflow: hidden;
+      }
+      /* Zone défilante interne : le châssis de l'interface reste figé. */
+      .panneau-scroll {
+        flex: 1 1 auto;
+        min-height: 0;
+        overflow-y: auto;
+      }
+      /* Case générique à taille FIXE (pointillés quand vide). L'icône
+         s'adapte à la case, jamais l'inverse. */
+      .panneau-case {
+        width: var(--panneau-case);
+        height: var(--panneau-case);
+        flex: 0 0 auto;
+        display: flex;
+        flex-direction: column;
+        align-items: center;
+        justify-content: center;
+        gap: 1px;
+        background: rgba(10, 12, 30, 0.85);
+        border: 1px solid rgba(255, 255, 255, 0.16);
+        border-radius: 6px;
+        box-sizing: border-box;
+        text-align: center;
+        overflow: hidden;
+        cursor: help;
+      }
+      .panneau-case-vide {
+        border-style: dashed;
+        opacity: 0.55;
+        cursor: default;
+      }
+      .panneau-case:not(.panneau-case-vide):hover {
+        border-color: #ffd479;
+      }
+      .panneau-case-icone {
+        font-size: 18px;
+        line-height: 1;
+      }
+      /* Compteur d'objets (×N) en coin de case. */
+      .panneau-case {
+        position: relative;
+      }
+      .panneau-case-qte {
+        position: absolute;
+        top: 2px;
+        right: 3px;
+        font-size: 9px;
+        color: #ffd479;
+      }
+      .panneau-case-nom {
+        font-size: 9px;
+        color: #b9bdd8;
+        max-width: calc(var(--panneau-case) - 6px);
+        overflow: hidden;
+        white-space: nowrap;
+        text-overflow: ellipsis;
+      }
+      /* Accent d'élément pour les cases de sorts (même palette que la
+         barre de sorts de la bottom bar). */
+      .panneau-case[data-element="feu"] { border-left: 3px solid #ff7a5c; }
+      .panneau-case[data-element="air"] { border-left: 3px solid #9ad0ff; }
+      .panneau-case[data-element="eau"] { border-left: 3px solid #5c9bff; }
+      .panneau-case[data-element="terre"] { border-left: 3px solid #c9a25c; }
+      .panneau-case[data-element="neutre"] { border-left: 3px solid #b9bdd8; }
+      /* Grille de cases fixes (panneaux Sorts / Options). */
+      .grille-cases {
+        flex: 1 1 auto;
+        min-height: 0;
+        overflow-y: auto;
+        display: grid;
+        grid-template-columns: repeat(auto-fill, var(--panneau-case));
+        grid-auto-rows: var(--panneau-case);
+        gap: var(--panneau-gap);
+        align-content: start;
+        justify-content: start;
+      }
+      /* ── Inventaire : trois colonnes empilées verticalement
+         (Équipements / Consommables / Ressources), chacune avec sa
+         grille de cases fixes et son scroll interne. ── */
+      .sac-colonnes {
+        flex: 1 1 auto;
+        min-height: 0;
+        display: flex;
+        flex-direction: row;
+        gap: 12px;
+      }
+      .sac-colonne {
+        flex: 1 1 0;
+        min-width: 0;
+        display: flex;
+        flex-direction: column;
+        gap: 6px;
+      }
+      .sac-colonne-grille {
+        flex: 1 1 auto;
+        min-height: 0;
+        display: grid;
+        grid-template-columns: repeat(2, var(--panneau-case));
+        grid-auto-rows: var(--panneau-case);
+        gap: var(--panneau-gap);
+        overflow-y: auto;
+        align-content: start;
+        justify-content: start;
+      }
+      /* ── Journal : deux colonnes (liste des quêtes à gauche, détail
+         à droite). La liste scrolle vers le bas sans changer la taille
+         du panneau. ── */
+      .journal-2col {
+        flex: 1 1 auto;
+        min-height: 0;
+        display: flex;
+        flex-direction: row;
+        gap: 12px;
+      }
+      .journal-liste {
+        flex: 0 0 240px;
+        min-height: 0;
+        overflow-y: auto;
+        display: flex;
+        flex-direction: column;
+        gap: 4px;
+      }
+      .journal-liste-ligne {
+        display: flex;
+        align-items: center;
+        gap: 8px;
+        padding: 8px 10px;
+        background: rgba(20, 24, 48, 0.9);
+        border: 1px solid rgba(255, 255, 255, 0.14);
+        border-radius: 6px;
+        font-size: 12px;
+        color: inherit;
+        font-family: inherit;
+        cursor: pointer;
+        text-align: left;
+      }
+      .journal-liste-ligne:hover {
+        border-color: #ffd479;
+      }
+      .journal-liste-ligne.actif {
+        border-color: #ffd479;
+        background: rgba(44, 54, 96, 0.95);
+      }
+      .journal-liste-icone {
+        flex: 0 0 auto;
+      }
+      .journal-liste-nom {
+        flex: 1 1 auto;
+        overflow: hidden;
+        white-space: nowrap;
+        text-overflow: ellipsis;
+      }
+      .journal-detail {
+        flex: 1 1 auto;
+        min-width: 0;
+        min-height: 0;
+        overflow-y: auto;
+        display: flex;
+        flex-direction: column;
+        gap: 10px;
+      }
       /* Fiche personnage hors combat (HUD) : panneau DOM construit par
          src/systems/hud.ts (classes hud-* ci-dessous). */
       #hud {
@@ -198,9 +390,13 @@
         border-color: #ffd479;
         background: rgba(44, 54, 96, 0.95);
       }
-      /* ── Journal (livre de quêtes) : panneau modal construit par
-         src/systems/journal.ts dans le div #journal du body. ── */
-      #journal {
+      /* ── Voiles des panneaux modaux (Inventaire, Journal, Sorts,
+         Options) : mêmes règles d'affichage pour les quatre conteneurs.
+         Chaque panneau interne est construit par src/systems/*.ts. ── */
+      #journal,
+      #fiche,
+      #spellbook,
+      #options {
         position: fixed;
         inset: 0;
         display: none;
@@ -212,8 +408,8 @@
         font: 13px/1.5 "Consolas", "Menlo", monospace;
       }
       .journal-panel {
-        width: min(600px, 92vw);
-        max-height: 80vh;
+        width: var(--panneau-largeur);
+        height: var(--panneau-hauteur);
         display: flex;
         flex-direction: column;
         background: rgba(10, 12, 30, 0.96);
@@ -269,7 +465,7 @@
         color: #ff9a9a;
       }
       .journal-contenu {
-        overflow-y: auto;
+        overflow: hidden;
         padding: 14px;
         display: flex;
         flex-direction: column;
@@ -588,22 +784,12 @@
         white-space: pre-wrap;
         z-index: 99;
       }
-      /* ── Sac (équipement + inventaire) : panneau modal à deux volets
-         construit par src/systems/character_sheet.ts dans le div #fiche du body. ── */
-      #fiche {
-        position: fixed;
-        inset: 0;
-        display: none;
-        align-items: center;
-        justify-content: center;
-        background: rgba(8, 10, 24, 0.8);
-        z-index: 12;
-        color: #e8e8f0;
-        font: 13px/1.5 "Consolas", "Menlo", monospace;
-      }
+      /* ── Inventaire (équipement + inventaire) : panneau modal à deux
+         volets construit par src/systems/character_sheet.ts dans le div
+         #fiche du body (voile : règle partagée ci-dessus). ── */
       .fiche-panel {
-        width: min(880px, 94vw);
-        max-height: 92vh;
+        width: var(--panneau-largeur);
+        height: var(--panneau-hauteur);
         display: flex;
         flex-direction: column;
         background: rgba(10, 12, 30, 0.96);
@@ -697,13 +883,11 @@
         display: flex;
         flex-direction: column;
         gap: 10px;
-        overflow-y: auto;
-        max-height: 62vh;
+        min-height: 0;
       }
       .sac-volet-gauche {
         flex: 0 0 252px;
-        overflow-y: visible;
-        max-height: none;
+        overflow: hidden;
       }
       .sac-volet-droit {
         flex: 1 1 auto;
@@ -852,6 +1036,16 @@
       .fiche-inv-qte {
         color: #b9bdd8;
         font-size: 11px;
+      }
+      /* Barre d'état vide quand aucune quête n'est sélectionnée. */
+      .journal-detail-vide {
+        flex: 1 1 auto;
+        min-height: 0;
+        display: flex;
+        align-items: center;
+        justify-content: center;
+        color: #b9bdd8;
+        font-style: italic;
       }
       /* Élément générique cliquable (barre inférieure, fiche…) : curseur
          main + léger éclaircissement au survol. */
@@ -1075,6 +1269,8 @@
     <div id="dialogue"></div>
     <div id="journal"></div>
     <div id="fiche"></div>
+    <div id="spellbook"></div>
+    <div id="options"></div>
     <div id="combat"></div>
     <button id="new-game">Nouvelle partie</button>
     <script type="module" src="/src/main.ts"></script>

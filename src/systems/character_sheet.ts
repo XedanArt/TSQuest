@@ -1,6 +1,7 @@
 /**
- * Sac (P2 étape 8, refondu) : panneau modal DOM en DEUX VOLETS ouvert
- * depuis le bouton 🎒 de la bottom bar.
+ * Inventaire (P2 étape 8, refondu) : panneau modal DOM en DEUX VOLETS
+ * ouvert depuis le bouton 🎒 de la bottom bar. Partage le châssis commun
+ * (--panneau-largeur / --panneau-hauteur) avec Journal, Sorts, Options.
  *
  *   - **volet gauche (fin)** : l'équipement. Une silhouette CSS sert de
  *     fond et les carrés d'emplacements y sont posés aux endroits du
@@ -9,8 +10,10 @@
  *     rempli retire l'objet (retour à l'inventaire). Un mini-bloc de
  *     caractéristiques (niveau, 4 stats avec bonus « +X », résistances,
  *     poids) complète le volet.
- *   - **volet droit (large)** : l'inventaire, groupé par catégorie
- *     (équipements / ressources / consommables). Un clic sur un
+ *   - **volet droit (large)** : l'inventaire en TROIS COLONNES fixes
+ *     (Équipements / Consommables / Ressources), chacune avec sa grille
+ *     de cases à taille fixe — les cases vides pointillées garantissent
+ *     une dimension stable quel que soit le contenu. Un clic sur un
  *     équipement possédé l'équipe (l'ancien objet du slot revient à
  *     l'inventaire).
  *
@@ -38,7 +41,7 @@ export interface CharacterSheetApi {
   open(): void;
   /** Ferme le sac. */
   close(): void;
-  /** Bascule ouverture/fermeture (clic sur le bouton 🎒). */
+  /** Bascule ouverture/fermeture (clic sur le bouton 🎒 Inventaire). */
   toggle(): void;
 }
 
@@ -95,15 +98,17 @@ export function setupCharacterSheet(
   container.textContent = "";
   const panel = div("fiche-panel sac-panel");
   const header = div("fiche-header");
+  const iconeHeader = div("panneau-icone");
+  iconeHeader.textContent = "🎒";
   const titre = div("fiche-titre");
-  titre.textContent = "Sac — équipement & inventaire";
+  titre.textContent = "Inventaire — équipement & objets";
   const btnFermer = document.createElement("button");
   btnFermer.type = "button";
   btnFermer.className = "fiche-fermer";
   btnFermer.textContent = "✕";
   btnFermer.title = "Fermer (Échap)";
   btnFermer.addEventListener("click", () => api.close());
-  header.append(titre, btnFermer);
+  header.append(iconeHeader, titre, btnFermer);
   const contenu = div("fiche-contenu sac-contenu");
   panel.append(header, contenu);
   container.appendChild(panel);
@@ -112,7 +117,7 @@ export function setupCharacterSheet(
     if (e.target === container) api.close();
   });
 
-  /** Rend le sac (deux volets). */
+  /** Rend l'inventaire (deux volets). */
   function render(): void {
     if (!ouvert) {
       container.style.display = "none";
@@ -231,8 +236,7 @@ export function setupCharacterSheet(
     titreV.textContent = "Inventaire";
     volet.appendChild(titreV);
 
-    // Regroupement par catégorie (ordre stable : équipements, ressources,
-    // consommables).
+    // Regroupement par catégorie.
     const parCategorie = new Map<CategorieItem, Array<[string, number]>>();
     for (const [itemId, qte] of Object.entries(a.inventaire)) {
       const def = getItem(itemId);
@@ -243,71 +247,73 @@ export function setupCharacterSheet(
       else liste.push([itemId, qte]);
     }
 
-    if (Object.keys(a.inventaire).length === 0) {
-      const vide = div("fiche-vide");
-      vide.textContent = "Inventaire vide. Battez des créatures pour trouver des objets…";
-      volet.appendChild(vide);
-      return volet;
-    }
-
-    // Seules les catégories peuplées sont listées, sauf « consommables »
-    // qui affiche toujours un message explicite (pas encore d'objet
-    // consommable en v1).
-    const ordre: readonly CategorieItem[] = ["equipement", "ressource", "consommable"];
+    // Trois colonnes fixes : Équipements / Consommables / Ressources.
+    // TOUJOURS affichées, même vides (cases vides pointillées) : la
+    // dimension du volet ne change jamais selon le contenu.
+    const colonnes = div("sac-colonnes");
+    const ordre: readonly CategorieItem[] = ["equipement", "consommable", "ressource"];
     for (const cat of ordre) {
-      const entrees = parCategorie.get(cat);
-      if (entrees === undefined && cat !== "consommable") continue;
-      volet.appendChild(sectionCategorie(cat, entrees ?? [], a));
+      colonnes.appendChild(colonneCategorie(cat, parCategorie.get(cat) ?? [], a));
     }
+    volet.appendChild(colonnes);
     return volet;
   }
 
-  /** Sous-section d'une catégorie de l'inventaire. */
-  function sectionCategorie(cat: CategorieItem, entrees: Array<[string, number]>, a: AvatarState): HTMLDivElement {
-    const section = div("sac-categorie");
+  /** Nombre de cases affichées par colonne d'inventaire (4×3) : la grille
+   * fait toujours la même taille, cases vides comprises. */
+  const CASES_PAR_COLONNE = 12;
+
+  /** Une colonne d'inventaire : titre + grille fixe de cases (objets
+   * d'abord, puis cases vides pointillées jusqu'à CASES_PAR_COLONNE).
+   * Le scroll interne d'une colonne ne redimensionne jamais le panneau. */
+  function colonneCategorie(cat: CategorieItem, entrees: Array<[string, number]>, a: AvatarState): HTMLDivElement {
+    const colonne = div("sac-colonne");
     const titreS = div("sac-categorie-titre");
     titreS.textContent = LIBELLE_CATEGORIE[cat];
-    section.appendChild(titreS);
-
-    if (entrees.length === 0) {
-      const vide = div("fiche-vide");
-      vide.textContent =
-        cat === "consommable"
-          ? "Aucun consommable pour le moment."
-          : "Rien pour l'instant…";
-      section.appendChild(vide);
-      return section;
-    }
+    colonne.appendChild(titreS);
 
     entrees.sort(([a1], [b1]) => (a1 < b1 ? -1 : 1));
-    const grille = div("fiche-inv-grid");
-    for (const [itemId, qte] of entrees) {
+    const grille = div("sac-colonne-grille");
+    const nbRemplies = Math.min(entrees.length, CASES_PAR_COLONNE);
+    for (let i = 0; i < nbRemplies; i++) {
+      const [itemId, qte] = entrees[i];
       const def = getItem(itemId);
       if (def === undefined) continue;
-      const carte = div("fiche-inv-item");
-      const icone = div("fiche-inv-icone");
+      const casee = div("panneau-case");
+      const icone = div("panneau-case-icone");
       icone.textContent = def.icone ?? (def.slot !== undefined ? SLOT_META[def.slot].icone : "❔");
-      const nom = div("fiche-inv-nom");
+      const nom = div("panneau-case-nom");
       nom.textContent = def.nom;
-      const compte = div("fiche-inv-qte");
-      compte.textContent = `×${qte}`;
-      carte.append(icone, nom, compte);
-      brancherTooltip(carte, () => tooltipBonusItem(itemId));
+      casee.append(icone, nom);
+      if (qte > 1) {
+        const compte = div("panneau-case-qte");
+        compte.textContent = `×${qte}`;
+        casee.appendChild(compte);
+      }
+      brancherTooltip(casee, () => tooltipBonusItem(itemId));
       if (def.slot !== undefined) {
         // Équipable : clic = équiper.
         const slot = def.slot;
-        carte.classList.add("clicable");
-        carte.addEventListener("click", () => {
+        casee.classList.add("clicable");
+        casee.addEventListener("click", () => {
           if (equiper(a, slot, itemId)) {
             cacherTooltip();
             onChange();
           }
         });
       }
-      grille.appendChild(carte);
+      grille.appendChild(casee);
     }
-    section.appendChild(grille);
-    return section;
+    // Cases vides : la colonne fait TOUJOURS la même taille (« plutôt des
+    // cases vides que rien du tout »).
+    for (let i = nbRemplies; i < CASES_PAR_COLONNE; i++) {
+      const vide = div("panneau-case panneau-case-vide");
+      vide.textContent = "·";
+      brancherTooltip(vide, () => `Emplacement libre — ${LIBELLE_CATEGORIE[cat].toLowerCase()}`);
+      grille.appendChild(vide);
+    }
+    colonne.appendChild(grille);
+    return colonne;
   }
 
   const api: CharacterSheetApi = {
