@@ -27,7 +27,7 @@
         /* Cases de l'inventaire (colonnes) : plus petites que
            --panneau-case (utilisé par Sorts / bottom bar) pour tenir
            4 colonnes de cases par catégorie. */
-        --sac-case: 36px;
+        --sac-case: 40px;
       }
       /* Carré doré de l'en-tête : icône du panneau avant le titre. */
       .panneau-icone {
@@ -215,10 +215,12 @@
         gap: 6px;
         /* Contour fin autour de chaque colonne verticale (Équipements /
            Consommables / Ressources) : la colonne est délimitée visuellement
-           du haut (titre) jusqu'en bas (au-dessus du bloc de détail). */
+           du haut (titre) jusqu'en bas (au-dessus du bloc de détail).
+           Padding resserré à 6px pour que 4 cases de --sac-case (40px)
+           tiennent côte à côte dans le volet droit. */
         border: 1px solid rgba(255, 255, 255, 0.14);
         border-radius: 6px;
-        padding: 8px;
+        padding: 6px;
         box-sizing: border-box;
       }
       .sac-colonne-grille {
@@ -231,7 +233,7 @@
            superposition. Le scroll vertical n'apparaît que si nécessaire. */
         grid-template-columns: repeat(auto-fill, var(--sac-case));
         grid-auto-rows: var(--sac-case);
-        gap: var(--panneau-gap);
+        gap: 6px; /* resserré pour 4 cases de 40px par colonne catégorie */
         overflow-y: auto;
         overflow-x: hidden;
         align-content: start;

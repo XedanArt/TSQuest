@@ -235,10 +235,9 @@ export function setupCharacterSheet(
   // ── Volet droit : inventaire groupé par catégorie ─────────────────────
 
   function voletInventaire(a: AvatarState): HTMLDivElement {
+    // Pas de titre interne : « Inventaire » figure déjà dans le header du
+    // panneau ; l'espace libéré revient aux trois colonnes de cases.
     const volet = div("sac-volet sac-volet-droit");
-    const titreV = div("sac-volet-titre");
-    titreV.textContent = "Inventaire";
-    volet.appendChild(titreV);
 
     // Regroupement par catégorie.
     const parCategorie = new Map<CategorieItem, Array<[string, number]>>();
