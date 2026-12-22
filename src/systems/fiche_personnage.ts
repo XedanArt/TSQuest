@@ -115,7 +115,9 @@ export function setupFichePersonnage(
   btnFermer.title = "Fermer (Échap)";
   btnFermer.addEventListener("click", () => api.close());
   header.append(iconeHeader, titre, btnFermer);
-  const contenu = div("fiche-contenu");
+  // `sac-contenu` impose la disposition en DEUX VOLETS côte à côte
+  // (flex-direction: row) : gauche fin (équipement), droit large (valeurs).
+  const contenu = div("fiche-contenu sac-contenu");
   panel.append(header, contenu);
   container.appendChild(panel);
   container.addEventListener("click", (e) => {
