@@ -24,7 +24,7 @@ Une barre épaisse fixée en bas de l'écran (`#bottom-bar`), visible en permane
 | CSS de la barre | `<head>` de `index.html` (convention du projet : tout le CSS y vit) |
 | Conteneur `<div id="bottom-bar">` | `<body>` de `index.html` (le HTML ne fournit que le conteneur) |
 | Câblage (ajout au tableau `systems`) | `src/main.ts` |
-| Masquage pendant un combat | `src/systems/combat_ui.ts` (classe `.cache`, même mécanisme que `#hint`) |
+| Masquage pendant un combat | `src/systems/combat_ui.ts` (classe `.cache`) |
 
 ## Pattern suivi
 
@@ -42,8 +42,8 @@ Une barre épaisse fixée en bas de l'écran (`#bottom-bar`), visible en permane
 
 - **Pas de lancement de sort depuis la barre** : le combat a son propre panneau (`combat_ui.ts`). La barre est un miroir informatif + tooltips.
 - **HUD existant conservé** : la fiche personnage (`#hud`, haut gauche) reste intacte — la liste des sorts y apparaît donc en double pour l'instant (redondance acceptée, à reconsidérer si ça gêne).
-- **Barre masquée en combat** (`.cache`), comme le hint : le panneau `#combat` affiche déjà PV/PA, éviter le chevauchement.
-- Positions ajustées pour ne pas être masquées : `#hint` remonté à `bottom: 108px`, `#dialogue` à `bottom: 152px`.
+- **Barre masquée en combat** (`.cache`) : le panneau `#combat` affiche déjà PV/PA, éviter le chevauchement.
+- `#dialogue` positionné à `bottom: 152px` pour ne pas être masqué par la barre.
 
 ## Palette des éléments (barre gauche des sorts)
 

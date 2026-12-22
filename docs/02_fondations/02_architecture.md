@@ -4,7 +4,7 @@
 
 ```
 ┌────────────────────────────────────────────┐
-│  UI (DOM)         index.html : HUD, hint │  ← texte/net, accessible
+│  UI (DOM)         index.html : HUD, UI   │  ← texte/net, accessible
 ├────────────────────────────────────────────┤
 │  SYSTÈMES          src/systems/           │  ← logique pure (world, dt)
 ├────────────────────────────────────────────┤

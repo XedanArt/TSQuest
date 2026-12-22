@@ -24,8 +24,8 @@
  * sont des EMOJIS placeholder (maps en bas de module), facilement
  * remplaçables par de vraies images plus tard.
  *
- * La barre est masquée pendant un combat (classe `.cache`, même mécanisme
- * que `#hint`) : le panneau de combat affiche déjà PV et PA.
+ * La barre est masquée pendant un combat (classe `.cache`) : le panneau
+ * de combat affiche déjà PV et PA.
  */
 import { sortsDeJoueur } from "../game/spells";
 import type { ElementId } from "../game/origines";

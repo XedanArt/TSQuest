@@ -129,7 +129,7 @@ le spawn, l'IA et le panneau suivent les données.
 - Log limité à 40 lignes (les plus anciennes décalées).
 - rng **dédié par combat** : `mulberry32((0xc0ffee + n*0x9e37) >>> 0)` —
   chaque combat est reproductible et indépendant du RNG de la map.
-- La barre d'aide `#hint` est masquée pendant le combat (classe `.cache`)
+- La bottom bar est masquée pendant le combat (classe `.cache`)
   car le panneau occupe la même place.
 - `isActive()` est consommé par `main.ts` pour geler le mouvement
   (`setupMovement(player, isFree, blocked)`).

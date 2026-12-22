@@ -108,20 +108,6 @@
           transform: translateY(0);
         }
       }
-      #hint {
-        position: fixed;
-        bottom: 108px;
-        left: 50%;
-        transform: translateX(-50%);
-        color: #b9bdd8;
-        font: 12px/1.4 "Consolas", "Menlo", monospace;
-        background: rgba(10, 12, 30, 0.6);
-        border: 1px solid rgba(255, 255, 255, 0.12);
-        border-radius: 8px;
-        padding: 6px 14px;
-        pointer-events: none;
-        text-align: center;
-      }
       /* Dialogue « vue Hades » : overlay plein écran construit par
          src/systems/dialogue.ts. Le conteneur est pointer-events:none →
          les clics traversent vers le canvas (interaction.ts avance la
@@ -583,10 +569,6 @@
         color: #c9cde6;
         font-size: 12px;
       }
-      /* Masque la barre d'aide pendant un combat (elle occupe la même place). */
-      #hint.cache {
-        display: none;
-      }
       /* Bandeau d'erreur JS : visible à l'écran même sans console
          développeur (utile dans l'aperçu intégré). */
       #fatal {
@@ -621,7 +603,7 @@
       }
       .fiche-panel {
         width: min(880px, 94vw);
-        max-height: 80vh;
+        max-height: 92vh;
         display: flex;
         flex-direction: column;
         background: rgba(10, 12, 30, 0.96);
@@ -658,6 +640,7 @@
       }
       .fiche-contenu {
         overflow-y: auto;
+        overflow-x: hidden;
         padding: 14px;
         display: flex;
         flex-direction: column;
@@ -702,7 +685,9 @@
         color: #7fe08a;
       }
       /* ── Disposition du sac : deux volets côte à côte (gauche fin,
-         droit large). Chaque volet défile indépendamment. ── */
+         droit large). Seul le volet DROIT (inventaire) défile : il
+         accueillera beaucoup d'objets. Le volet gauche (équipement) est
+         borné : tout doit tenir visible, sans barre de scroll. ── */
       .sac-contenu {
         flex-direction: row;
         align-items: stretch;
@@ -717,6 +702,8 @@
       }
       .sac-volet-gauche {
         flex: 0 0 252px;
+        overflow-y: visible;
+        max-height: none;
       }
       .sac-volet-droit {
         flex: 1 1 auto;
@@ -1090,9 +1077,6 @@
     <div id="fiche"></div>
     <div id="combat"></div>
     <button id="new-game">Nouvelle partie</button>
-    <div id="hint">
-      Clic : se déplacer, parler à un PNJ ou engager un ennemi adjacent en combat · ZQSD/WASD/flèches : déplacement confort · Espace/Entrée/E : avance le dialogue · 📜 : journal · Échap : ferme
-    </div>
     <script type="module" src="/src/main.ts"></script>
   </body>
 </html>

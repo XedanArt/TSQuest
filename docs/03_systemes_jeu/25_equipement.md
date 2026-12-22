@@ -78,6 +78,8 @@ Le bouton 🎒 ouvre un panneau modal unique (classes `sac-*` dans `index.html`)
 
 Emplacements vides : bordure pointillée, opacité réduite ; remplis : bordure dorée. Clic sur un slot rempli = déséquiper ; clic sur un objet équipable de l'inventaire = équiper. Échap / clic hors panneau ferment.
 
+**Défilement** : seul le volet DROIT (inventaire) défile (`overflow-y: auto`) — il accueillera beaucoup d'objets. Le volet gauche (équipement) est volontairement **sans scrollbar** (`overflow-y: visible`, `max-height: none`) : tout doit tenir visible d'un coup ; le panneau global est borné à `92vh` (`overflow-x: hidden` élimine la barre horizontale résiduelle).
+
 ## Limites v1 assumées
 
 1. **4 stats primaires seulement** (force/agilite/intelligence/chance) — pas de résistances, pas d'effets spéciaux (esquive, PV max…). Le type `BonusStats` est volontairement petit : l'étendre est une évolution data-driven.

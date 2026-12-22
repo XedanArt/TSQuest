@@ -185,7 +185,6 @@ export function setupCombatUi(deps: CombatUiDeps): CombatUi {
     bFin = null;
     phase.classList.remove("phase-victoire", "phase-defaite");
     panel.classList.remove("visible");
-    document.getElementById("hint")?.classList.remove("cache");
     document.getElementById("bottom-bar")?.classList.remove("cache");
     if (result !== null && foe !== null) deps.onEnd(result, foe);
   }
@@ -220,7 +219,6 @@ export function setupCombatUi(deps: CombatUiDeps): CombatUi {
     nomEnnemi.textContent = foe.foe.def.nom;
     phase.textContent = "⚔️ Votre tour";
     bContinuer.hidden = true;
-    document.getElementById("hint")?.classList.add("cache");
     document.getElementById("bottom-bar")?.classList.add("cache");
 
     // rng dédiée au combat : déterministe et reproductible (ADR).
