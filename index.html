@@ -985,10 +985,27 @@
         color: #ffd479;
         font-weight: bold;
       }
-      /* ── Fiche Personnage (volet gauche) : silhouette compactée et
-         descriptif des caractéristiques ancré EN BAS du volet, juste après
-         les items équipés. Scoped via #fiche-perso pour ne pas affecter
-         l'Inventaire. ── */
+      /* ── Fiche Personnage (volet gauche) : silhouette compactée, la
+         coiffe n'est plus rognée par overflow:hidden, et le descriptif des
+         caractéristiques est ancré EN BAS du panneau. Tout est scopé via
+         #fiche-perso pour ne pas affecter l'Inventaire.
+
+         Deux causes corrigées ici :
+         1. `.fiche-contenu` n'avait pas de flex-grow : il ne remplissait
+            pas la hauteur du panneau → le volet gauche se raccourcissait
+            à la hauteur de son contenu et `margin-top: auto` ne servait
+            à rien (plus d'espace libre pour l'ancrage en bas).
+         2. Le slot coiffe est posé à `top: -8px` sur la silhouette ; la
+            silhouette collait au haut du contenu → la coiffe était rognée
+            par `overflow: hidden`, juste sous le header. Un petit
+            padding-top de 8px lui rend son espace. ── */
+      #fiche-perso .fiche-contenu {
+        flex: 1 1 auto;
+        min-height: 0;
+      }
+      #fiche-perso .sac-volet-gauche {
+        padding-top: 8px;
+      }
       #fiche-perso .silhouette {
         zoom: 0.8;
       }
