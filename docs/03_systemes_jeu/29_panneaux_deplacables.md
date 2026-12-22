@@ -1,0 +1,47 @@
+# 29 — Panneaux déplaçables à la souris
+
+> Couches concernées : interface DOM (`src/ui/draggable.ts` + CSS dans `index.html`).
+> Tous les panneaux modaux (« Personnage », « Inventaire/Sac », « Journal », « Sorts », « Options », et tout panneau futur) peuvent être **déplacés à la souris en les tenant par leur en-tête**, dans la limite de l'écran.
+
+## Principe
+
+Un seul module générique : `src/ui/draggable.ts`, qui exporte
+
+```ts
+rendreDeplacable(panneau: HTMLElement, cle: string, poignee?: HTMLElement): void
+```
+
+- **Poignée de drag** = l'en-tête du panneau (`.fiche-header` ou `.journal-header`), en excluant les boutons (le ✕ de fermeture reste cliquable).
+- **Mécanique** : `pointerdown` sur la poignée → suivi `pointermove`/`pointerup` sur `window`. Le déplacement utilise `transform: translate(dx, dy)` (aucun toucher à `left`/`top`, donc aucun reflow et la taille du panneau ne change jamais).
+- **Seuil de glisser** : 4 px. En dessous, c'est un simple clic (les onglets du Journal etc. continuent de fonctionner normalement).
+- **Clamp à l'écran** : à chaque déplacement, `dx` et `dy` sont bornés à `[0, taille de la fenêtre - taille du panneau]`. Le panneau ne peut jamais quitter l'écran, ni même en sortir partiellement.
+- **Mémorisation** : une `Map` au niveau module conserve la position par clé (`"personnage"`, `"sac"`, `"journal"`, `"sorts"`, `"options"`). Les panneaux étant reconstruits à chaque ouverture, la position est retrouvée à la réouverture (dans la session ; non persistée sur disque pour l'instant).
+
+## CSS associé (dans `<head>` de `index.html`)
+
+- `.fiche-header, .journal-header` → `cursor: grab` + `user-select: none` (l'en-tête est visuellement attrapable).
+- `body.panneau-en-cours-de-deplacement *` → `cursor: grabbing !important` pendant un glisser (classe ajoutée/retirée par le module).
+
+## Ajouter la déplaçabilité à un nouveau panneau
+
+1. Créer le panneau comme les autres (`const panel = div("…-panel")` avec un en-tête `.fiche-header` ou `.journal-header`).
+2. Après `container.appendChild(panel)` appeler :
+
+```ts
+import { rendreDeplacable } from "../ui/draggable";
+// …
+rendreDeplacable(panel, "cle-unique-du-panneau");
+```
+
+La clé doit être **stable** (même chaîne pour le même type de panneau) et **différente** d'un type à l'autre : c'est elle qui mémorise la position entre les ouvertures.
+
+## Invariants
+
+- La taille des panneaux est **fixe** (châssis modal `--panneau-largeur` / `--panneau-hauteur`) : le drag ne la modifie jamais.
+- Le clic hors panneau (sur le voile) ferme toujours le panneau : le drag intercepte uniquement le `pointerdown` sur la poignée, jamais sur le voile.
+- Clic gauche uniquement ; `pointercancel` gère l'interruption (alt-tab, etc.).
+
+## Vérification
+
+- `npm run build` (exit 0).
+- Test automatisé headless (événements `PointerEvent` synthétiques) : glisser → `translate` correct ; clic simple → aucun déplacement ; arrachement hors écran → position bornée à l'intérieur de la fenêtre.

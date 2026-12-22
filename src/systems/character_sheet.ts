@@ -32,6 +32,7 @@ import { getItem, type CategorieItem, type ItemDef } from "../game/items";
 import { equiper, retirer, bonusTotaux, poidsTotal, SLOTS, SLOT_META, type SlotId } from "../game/equipment";
 import type { AvatarState } from "../game/stats";
 import { brancherTooltip, cacherTooltip } from "./tooltip";
+import { rendreDeplacable } from "../ui/draggable";
 import type { System } from "../game/world";
 
 export interface CharacterSheetApi {
@@ -112,6 +113,7 @@ export function setupCharacterSheet(
   const contenu = div("fiche-contenu sac-contenu");
   panel.append(header, contenu);
   container.appendChild(panel);
+  rendreDeplacable(panel, "sac");
   container.addEventListener("click", (e) => {
     // Clic hors du panneau (sur le voile) : fermeture.
     if (e.target === container) api.close();

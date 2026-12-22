@@ -15,6 +15,7 @@
 import { wasPressed } from "../input/keyboard";
 import type { System } from "../game/world";
 import type { QuestLog, QuestDef, QuestEntry, QuestEtat } from "../game/quests";
+import { rendreDeplacable } from "../ui/draggable";
 
 export interface JournalApi {
   /** Le journal est-il ouvert ? */
@@ -83,6 +84,7 @@ export function setupJournal(container: HTMLElement, questLog: QuestLog): { api:
   const contenu = div("journal-contenu");
   panel.append(header, contenu);
   container.appendChild(panel);
+  rendreDeplacable(panel, "journal");
   container.addEventListener("click", (e) => {
     // Clic hors du panneau (sur le voile) : fermeture.
     if (e.target === container) api.close();

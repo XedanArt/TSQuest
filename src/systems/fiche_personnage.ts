@@ -28,6 +28,7 @@ import { bonusTotaux, poidsTotal, SLOTS, SLOT_META, type SlotId } from "../game/
 import type { AvatarState } from "../game/stats";
 import { getOrigine, nomDeVoie } from "../game/origines";
 import { sortsDeJoueur } from "../game/spells";
+import { rendreDeplacable } from "../ui/draggable";
 import { xpNeededForLevel } from "../game/progression";
 import { brancherTooltip } from "./tooltip";
 import { tooltipBonusItem, LIBELLE_STAT } from "./character_sheet";
@@ -120,6 +121,7 @@ export function setupFichePersonnage(
   const contenu = div("fiche-contenu sac-contenu");
   panel.append(header, contenu);
   container.appendChild(panel);
+  rendreDeplacable(panel, "personnage");
   container.addEventListener("click", (e) => {
     // Clic hors du panneau (sur le voile) : fermeture.
     if (e.target === container) api.close();

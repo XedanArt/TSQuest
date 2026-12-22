@@ -29,6 +29,7 @@
 - [x] Barre inférieure hors combat type Dofus/BG3 (orbe PV, 4 slots rapides, grille de sorts 3 rangées, boutons système) — voir docs/23
 - [x] Système de quêtes complet : accepter → suivre → rendre au donneur → récompenses, conversation Hades-like + Journal (onglets Quêtes/Informations) — voir docs/24
 - [x] Équipement v1 (8 slots, bonus sur 4 stats primaires, poids tracé sans effet, interface « sac » 🎒 2 volets + tooltips custom) — voir docs/25 ; ADR-010, ADR-011
+- [x] Panneaux modaux déplaçables à la souris (grab de l'en-tête, bornés à l'écran, position mémorisée) — voir docs/29
 - [ ] Inventaire enrichi (usure, encombrement, poids actif) — la v1 minimaliste (Record<id, quantité>) est en place
 - [x] Multi-maps v1 : zones (Plaine ↔ Caverne) via portails, sauvegarde `mapId`, mini map par zone — voir docs/27 ; coordonnées globales ↔ locales = évolution future
 - [ ] Audio : pas, clics UI, boucle musicale par map (Howler.js ou Web Audio direct)

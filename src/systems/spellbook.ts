@@ -26,6 +26,7 @@ import type { Sort } from "../game/spells";
 import type { PlayerEntity, System } from "../game/world";
 import { brancherTooltip } from "./tooltip";
 import { infoBulleSort, ICON_PAR_ELEMENT } from "./bottom_bar";
+import { rendreDeplacable } from "../ui/draggable";
 
 /** Nombre total de cases du grimoire : 4 par ligne, hauteur libre. */
 const NB_CASES = 30;
@@ -89,6 +90,7 @@ export function setupSpellbook(player: PlayerEntity, container: HTMLElement): { 
   deuxColonnes.append(colonneGauche, colonneDroite);
   panel.append(header, deuxColonnes);
   container.appendChild(panel);
+  rendreDeplacable(panel, "sorts");
   container.addEventListener("click", (e) => {
     // Clic hors du panneau (sur le voile) : fermeture.
     if (e.target === container) api.close();

@@ -10,6 +10,7 @@
  */
 import { wasPressed } from "../input/keyboard";
 import type { System } from "../game/world";
+import { rendreDeplacable } from "../ui/draggable";
 
 export interface OptionsApi {
   /** Le panneau Options est-il ouvert ? */
@@ -60,6 +61,7 @@ export function setupOptions(container: HTMLElement): { api: OptionsApi; system:
     contenu.appendChild(vide);
     panel.append(header, contenu);
     container.appendChild(panel);
+    rendreDeplacable(panel, "options");
     container.addEventListener("click", (e) => {
       // Clic hors du panneau (sur le voile) : fermeture.
       if (e.target === container) api.close();

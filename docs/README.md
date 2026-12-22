@@ -59,6 +59,7 @@ docs/
 | 26 | [26_minimap.md](03_systemes_jeu/26_minimap.md) | Mini map (canvas 1 px/tuile, coin inférieur droit) |
 | 27 | [27_multimaps.md](03_systemes_jeu/27_multimaps.md) | Multi-maps : zones (Plaine, Caverne), portails, sauvegarde `mapId` |
 | 28 | [28_fiche_personnage.md](03_systemes_jeu/28_fiche_personnage.md) | Fiche Personnage (onglet système 🧙) : équipement en lecture seule, stats, sorts connus |
+| 29 | [29_panneaux_deplacables.md](03_systemes_jeu/29_panneaux_deplacables.md) | Panneaux modaux déplaçables à la souris (grab de l'en-tête, clamp écran, mémorisation) |
 
 ## 04 — Pilotage du projet (`04_pilotage/`)
 

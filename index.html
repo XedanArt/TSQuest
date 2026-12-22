@@ -893,6 +893,20 @@
         padding: 10px 14px;
         border-bottom: 1px solid rgba(255, 255, 255, 0.12);
       }
+      /* En-têtes des panneaux modaux = poignée de déplacement à la souris. */
+      .fiche-header,
+      .journal-header {
+        cursor: grab;
+        user-select: none;
+        -webkit-user-select: none;
+      }
+      /* Pendant un glisser : partout « en cours de déplacement ». */
+      body.panneau-en-cours-de-deplacement,
+      body.panneau-en-cours-de-deplacement * {
+        cursor: grabbing !important;
+        user-select: none !important;
+        -webkit-user-select: none !important;
+      }
       .fiche-titre {
         font-size: 18px;
         font-weight: bold;
