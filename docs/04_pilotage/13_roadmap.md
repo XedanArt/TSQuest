@@ -33,6 +33,7 @@
 - [ ] Inventaire enrichi (usure, encombrement, poids actif) — la v1 minimaliste (Record<id, quantité>) est en place
 - [x] Multi-maps v1 : zones (Plaine ↔ Caverne) via portails, sauvegarde `mapId`, mini map par zone — voir docs/27 ; coordonnées globales ↔ locales = évolution future
 - [ ] Audio : pas, clics UI, boucle musicale par map (Howler.js ou Web Audio direct)
+- [ ] 🧭 Vision notée : descente d'un donjon, salle par étage, arborescence de branches, villages/auberges — voir docs/03_systemes_jeu/30_vision_donjon.md
 
 ## P3 — Polish et contenu
 
