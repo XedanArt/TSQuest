@@ -11,6 +11,7 @@ import { Container, Graphics } from "pixi.js";
 import {
   GROUND_A,
   GROUND_B,
+  PORTAL_COLOR,
   PLAYER_COLOR,
   PLAYER_DARK,
   PLAYER_HEAD,
@@ -42,10 +43,11 @@ export function screenToGrid(px: number, py: number): { x: number; z: number } {
 }
 
 /**
- * Dessine le sol (damier d'herbe) et les rochers sur les cases bloquées.
+ * Dessine le sol (damier) et les rochers sur les cases bloquées.
  * Statique : construit une seule fois, jamais mis à jour.
+ * Les couleurs du sol sont paramétrables (chaque zone a ses teintes).
  */
-export function buildGround(map: TileMap): Container {
+export function buildGround(map: TileMap, couleurSolA: number = GROUND_A, couleurSolB: number = GROUND_B): Container {
   const root = new Container();
 
   // Deux passes (couleur A / couleur B) pour regrouper les fills.
@@ -80,8 +82,8 @@ export function buildGround(map: TileMap): Container {
     }
   }
 
-  passA.fill(GROUND_A);
-  passB.fill(GROUND_B);
+  passA.fill(couleurSolA);
+  passB.fill(couleurSolB);
   rocks.fill(ROCK_COLOR);
 
   root.addChild(passA, passB, rocks);
@@ -107,6 +109,23 @@ export function createPlayerView(): Container {
   body.circle(0, -31, 7).fill(PLAYER_HEAD);
 
   view.addChild(shadow, body);
+  return view;
+}
+
+/**
+ * Vue d'un portail (« trou » de transition entre zones) : ellipse sombre
+ * creusée dans le sol, bordée d'un anneau lumineux violet.
+ */
+export function createPortalView(): Container {
+  const view = new Container();
+
+  const hole = new Graphics();
+  hole.ellipse(0, 0, 22, 11).fill({ color: 0x05060f, alpha: 0.95 });
+
+  const ring = new Graphics();
+  ring.ellipse(0, 0, 22, 11).stroke({ width: 3, color: PORTAL_COLOR, alpha: 0.9 });
+
+  view.addChild(hole, ring);
   return view;
 }
 

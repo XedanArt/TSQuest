@@ -46,6 +46,11 @@ export interface SaveData {
    * slot inconnu ou un objet qui n'existe pas / n'a pas le bon slot.
    */
   equipement?: Equipement;
+  /**
+   * Zone courante (multi-maps). Optionnel : une sauvegarde sans ce champ
+   * reste valide — le joueur démarre dans la zone par défaut (« plaine »).
+   */
+  mapId?: string;
 }
 
 const SAVE_KEY = "tsquest:save:v1";
@@ -81,7 +86,8 @@ export function loadGame(): SaveData | null {
       (data.xp !== undefined && (!Number.isInteger(data.xp) || data.xp < 0)) ||
       (data.inventaire !== undefined && !inventaireValide(data.inventaire)) ||
       (data.quetes !== undefined && !quetesValides(data.quetes)) ||
-      (data.equipement !== undefined && !equipementValide(data.equipement))
+      (data.equipement !== undefined && !equipementValide(data.equipement)) ||
+      (data.mapId !== undefined && typeof data.mapId !== "string")
     ) {
       return null;
     }
@@ -96,6 +102,7 @@ export function loadGame(): SaveData | null {
       inventaire: data.inventaire,
       quetes: data.quetes,
       equipement: data.equipement,
+      mapId: data.mapId,
     };
   } catch {
     return null;

@@ -14,6 +14,7 @@
  */
 import type { CombatUi } from "./combat_ui";
 import type { FoeEntity } from "../game/enemies";
+import type { ZoneCourante } from "../game/maps";
 import { construireConversation } from "../game/conversations";
 import type { NpcDef } from "../game/npcs";
 import type { QuestLog } from "../game/quests";
@@ -32,6 +33,8 @@ export interface InteractionDeps {
   map: TileMap;
   occupancy: Occupancy;
   player: PlayerEntity;
+  /** Zone courante (HOLDER mutable) : sert à filtrer PNJ/ennemis par zone. */
+  zone: ZoneCourante;
   npcs: NpcDef[];
   foes: FoeEntity[];
   isFree: IsFree;
@@ -55,7 +58,7 @@ const NEIGHBORS: readonly { x: number; z: number }[] = [
 ];
 
 export function setupClickHandler(deps: InteractionDeps): (g: GridPos) => void {
-  const { map, player, npcs, foes, isFree, dialogue, marker, combat, questLog, onConversationAction } = deps;
+  const { map, player, npcs, foes, isFree, dialogue, marker, combat, questLog, zone, onConversationAction } = deps;
 
   return (g: GridPos): void => {
     // 1. Dialogue ouvert : le clic avance le texte (prioritaire absolue).
@@ -68,8 +71,11 @@ export function setupClickHandler(deps: InteractionDeps): (g: GridPos) => void {
     //        sur le monde est ignoré (mouvement gelé par movement.ts).
     if (combat.isActive()) return;
 
+    // PNJ et ennemis n'existent qu'en plaine : on les ignore ailleurs.
+    const enPlaine = zone.id === "plaine";
+
     // 2. Clic sur la case d'un PNJ.
-    const npc = npcs.find((n) => n.x === g.x && n.z === g.z);
+    const npc = enPlaine ? npcs.find((n) => n.x === g.x && n.z === g.z) : undefined;
     if (npc !== undefined) {
       if (manhattan(player.grid.x, player.grid.z, npc.x, npc.z) === 1) {
         // Adjacent : on parle. Objectifs « parler à X » d'abord progressés
@@ -100,7 +106,7 @@ export function setupClickHandler(deps: InteractionDeps): (g: GridPos) => void {
 
     // 2bis. Clic sur la case d'un ennemi : adjacent → combat ;
     //        sinon cheminement vers la case voisine libre la plus proche.
-    const foe = foes.find((f) => f.grid.x === g.x && f.grid.z === g.z);
+    const foe = enPlaine ? foes.find((f) => f.grid.x === g.x && f.grid.z === g.z) : undefined;
     if (foe !== undefined) {
       if (manhattan(player.grid.x, player.grid.z, foe.grid.x, foe.grid.z) === 1) {
         combat.start(foe); // adjacent : on engage le combat

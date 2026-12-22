@@ -8,7 +8,8 @@
  *
  * Contenu dessiné :
  *  - tuiles praticables (fond sombre) / bloquées (rochers, plus clair) ;
- *  - les PNJ (or) et les créatures (rouge), via le monde ECS ;
+ *  - le portail de la zone courante (violet) ;
+ *  - les PNJ (or) et les créatures (rouge), via le monde ECS (plaine uniquement) ;
  *  - le joueur (vert), redessiné à chaque changement de case.
  *
  * Comme les autres systèmes de la bottom bar, le dessin est mis en cache
@@ -16,6 +17,7 @@
  * ou la présence/position des créatures change — jamais à chaque frame.
  */
 import { GRID_HEIGHT, GRID_WIDTH } from "../game/config";
+import type { ZoneCourante } from "../game/maps";
 import type { TileMap } from "../game/map";
 import type { GameWorld, PlayerEntity, System } from "../game/world";
 
@@ -26,6 +28,7 @@ const COULEURS = {
   pnj: "#ffd76b",
   creature: "#ff6b6b",
   joueur: "#7CFC9A",
+  portail: "#b06bff",
 } as const;
 
 function couleurSol(map: TileMap, x: number, z: number): string {
@@ -36,9 +39,13 @@ function couleurSol(map: TileMap, x: number, z: number): string {
  * Construit la mini map dans `el` (le `<div id="bottom-bar">` du HTML —
  * le canvas y est ajouté en dernier enfant, donc tout à droite) et retourne
  * le système de rafraîchissement (à ajouter à la boucle).
+ *
+ * Multi-zones : le calque statique (sol + rochers + portail) est repeint
+ * dès que la zone courante change (`zone.id !== lastZone`).
  */
 export function setupMinimap(
   player: PlayerEntity,
+  zone: ZoneCourante,
   map: TileMap,
   el: HTMLElement,
 ): System {
@@ -58,22 +65,32 @@ export function setupMinimap(
     return () => undefined;
   }
 
-  // Calque STATIQUE (sol + rochers + PNJ, qui ne bougent jamais) dessiné
-  // une seule fois hors écran, puis recopié tel quel à chaque rafraîchissement.
+  // Calque STATIQUE (sol + rochers + portail) dessiné hors écran, puis
+  // recopié tel quel à chaque rafraîchissement. Repeint au changement de zone.
   const statique = document.createElement("canvas");
   statique.width = GRID_WIDTH;
   statique.height = GRID_HEIGHT;
   const ctxStatique = statique.getContext("2d");
-  if (ctxStatique !== null) {
+
+  let lastZone = zone.id;
+  let last = "";
+
+  /** Peint le calque statique pour la zone courante. */
+  function redessinerStatique(): void {
+    if (ctxStatique === null) return;
+    ctxStatique.clearRect(0, 0, GRID_WIDTH, GRID_HEIGHT);
     for (let z = 0; z < GRID_HEIGHT; z++) {
       for (let x = 0; x < GRID_WIDTH; x++) {
         ctxStatique.fillStyle = couleurSol(map, x, z);
         ctxStatique.fillRect(x, z, 1, 1);
       }
     }
+    if (zone.portail !== null) {
+      ctxStatique.fillStyle = COULEURS.portail;
+      ctxStatique.fillRect(zone.portail.x, zone.portail.z, 1, 1);
+    }
   }
-
-  let last = "";
+  redessinerStatique();
 
   /** Position d'une entité si elle a une grille, sinon null. */
   function pos(e: { grid?: { x: number; z: number } }): string | null {
@@ -82,6 +99,14 @@ export function setupMinimap(
 
   return (world: GameWorld, _dt) => {
     void _dt;
+
+    // Changement de zone : on repeint le calque statique et on force un redraw.
+    if (zone.id !== lastZone) {
+      lastZone = zone.id;
+      redessinerStatique();
+      last = "";
+    }
+
     const pj = pos(player);
     // Signature : position du joueur + créatures vivantes (meurtre → redraw).
     const creatures: string[] = [];
@@ -99,17 +124,19 @@ export function setupMinimap(
     ctx.clearRect(0, 0, GRID_WIDTH, GRID_HEIGHT);
     ctx.drawImage(statique, 0, 0);
 
-    // 2. PNJ (or, immobiles) puis créatures (rouge).
-    ctx.fillStyle = COULEURS.pnj;
-    for (const e of world.entities) {
-      if (e.grid !== undefined && e.foe === undefined && e.avatar === undefined) {
-        ctx.fillRect(e.grid.x, e.grid.z, 1, 1);
+    // 2. PNJ (or, immobiles) puis créatures (rouge) — plaine uniquement.
+    if (zone.id === "plaine") {
+      ctx.fillStyle = COULEURS.pnj;
+      for (const e of world.entities) {
+        if (e.grid !== undefined && e.foe === undefined && e.avatar === undefined) {
+          ctx.fillRect(e.grid.x, e.grid.z, 1, 1);
+        }
       }
-    }
-    ctx.fillStyle = COULEURS.creature;
-    for (const c of creatures) {
-      const [x, z] = c.split(",").map(Number);
-      ctx.fillRect(x, z, 1, 1);
+      ctx.fillStyle = COULEURS.creature;
+      for (const c of creatures) {
+        const [x, z] = c.split(",").map(Number);
+        ctx.fillRect(x, z, 1, 1);
+      }
     }
 
     // 3. Joueur (vert), toujours au-dessus.

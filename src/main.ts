@@ -6,12 +6,13 @@
  * « touche pressée » du clavier.
  *
  * Ordre des systèmes (chaque étape ajoute la sienne) :
- *   movement → marker → render → hud → bottom-bar → minimap → dialogue → journal → fiche → spellbook → options → save
+ *   movement → portails → marker → render → hud → bottom-bar → minimap → dialogue → journal → fiche → spellbook → options → save
  */
 import { Application, Container } from "pixi.js";
 import { BG_COLOR, GRID_HEIGHT, GRID_WIDTH, WORLD_SEED } from "./game/config";
 import { getOrigine, requireOrigine, trouverVoie, type OrigineId } from "./game/origines";
-import { createTileMap, isWalkable } from "./game/map";
+import { isWalkable } from "./game/map";
+import { ZONES, construireMapZone, zoneInitiale, zoneParId, type ZoneCourante } from "./game/maps";
 import { createNpcs, placeNpcs } from "./game/npcs";
 import { createOccupancy } from "./game/occupancy";
 import { mulberry32 } from "./game/rng";
@@ -46,6 +47,7 @@ import {
   buildGround,
   createNpcView,
   createPlayerView,
+  createPortalView,
   gridToScreen,
   screenToGrid,
 } from "./render/iso";
@@ -92,11 +94,18 @@ async function main(): Promise<void> {
     voieId = await chooseVoie(origineId);
   }
 
-  const map = createTileMap(seed);
+  // Multi-zones : la plaine (ZONES[0]) conserve la seed du joueur telle quelle
+  // (compatibilité avec les sauvegardes existantes) ; les autres zones en
+  // dérivent de façon déterministe. L'objet logique `map` reste unique : sa
+  // praticabilité est échangée selon la zone courante (tous les systèmes
+  // continuent de lire la même référence).
+  const map = construireMapZone(seed, ZONES[0]);
+  const mapCaverne = construireMapZone(seed, ZONES[1]);
   const world: GameWorld = createWorld();
-  const occupancy = createOccupancy(map);
+  const occupancyPlaine = createOccupancy(map);
+  const occupancyCaverne = createOccupancy(mapCaverne);
   const npcs = createNpcs(Math.floor(GRID_WIDTH / 2), Math.floor(GRID_HEIGHT / 2));
-  placeNpcs(map, occupancy, npcs);
+  placeNpcs(map, occupancyPlaine, npcs);
 
   const player = createPlayer();
   // Niveau de la sauvegarde (1 si absent). computeAvatar remet voieId/xp/
@@ -108,6 +117,36 @@ async function main(): Promise<void> {
   player.avatar.equipement = save?.equipement ?? {};
   world.add(player);
 
+  // ── Multi-zones : état de zone + bascule logique ──────────────────────
+  // Instantanés de praticabilité (pris APRÈS placeNpcs : les cases des PNJ
+  // viennent d'être rendues praticables) et une occupation par zone (les PNJ
+  // et créatures ne bloquent qu'en plaine).
+  const walkableParZone = new Map<string, Uint8Array>([
+    [ZONES[0].id, map.walkable.slice()],
+    [ZONES[1].id, mapCaverne.walkable.slice()],
+  ]);
+  const etatZone: ZoneCourante = zoneInitiale();
+  let occupancyCourante = occupancyPlaine;
+
+  /** Échange praticabilité + occupation + état de zone (logique pure, sans vues). */
+  function appliquerZoneLogique(id: string): void {
+    const def = zoneParId(id);
+    if (def === undefined) return;
+    const w = walkableParZone.get(def.id);
+    if (w !== undefined) map.walkable.set(w);
+    occupancyCourante = def.id === ZONES[0].id ? occupancyPlaine : occupancyCaverne;
+    etatZone.id = def.id;
+    etatZone.portail = def.portail;
+    etatZone.destination = def.destination;
+  }
+
+  // La sauvegarde indique une zone autre que la plaine : bascule logique
+  // AVANT la validation de position ci-dessous (elle doit tester la bonne zone).
+  const zoneSauvegardee = zoneParId(save?.mapId);
+  if (zoneSauvegardee !== undefined && zoneSauvegardee.id !== ZONES[0].id) {
+    appliquerZoneLogique(zoneSauvegardee.id);
+  }
+
   // Reprise de la sauvegarde : position valide (dans la carte, praticable,
   // non occupée) sinon repli sur le centre.
   if (
@@ -117,7 +156,7 @@ async function main(): Promise<void> {
     save.x < GRID_WIDTH &&
     save.z < GRID_HEIGHT &&
     isWalkable(map, save.x, save.z) &&
-    !occupancy.isOccupied(save.x, save.z)
+    !occupancyCourante.isOccupied(save.x, save.z)
   ) {
     player.grid = { x: save.x, z: save.z };
   }
@@ -125,22 +164,53 @@ async function main(): Promise<void> {
   // Prédicat unique « cette case est-elle libre ? » — partagé par le
   // mouvement, le clic et le pathfinding. Une seule définition de la règle.
   const isFree = (x: number, z: number): boolean =>
-    x >= 0 && z >= 0 && x < map.width && z < map.height && isWalkable(map, x, z) && !occupancy.isOccupied(x, z);
+    x >= 0 && z >= 0 && x < map.width && z < map.height && isWalkable(map, x, z) && !occupancyCourante.isOccupied(x, z);
 
-  // 3. Scène : sol statique + vues (joueur, PNJ), triées en profondeur.
+  // 3. Scène : un conteneur Pixi par zone (sol + portail), plus la vue du
+  // joueur qui est rattachée au conteneur de la zone courante. Seule la zone
+  // active est visible.
   const scene = new Container();
   scene.sortableChildren = true;
-  scene.addChild(buildGround(map));
+  const scenePlaine = new Container();
+  scenePlaine.sortableChildren = true;
+  const sceneCaverne = new Container();
+  sceneCaverne.sortableChildren = true;
+  scene.addChild(scenePlaine, sceneCaverne);
+
+  const sceneParZone = new Map<string, Container>([
+    [ZONES[0].id, scenePlaine],
+    [ZONES[1].id, sceneCaverne],
+  ]);
+
+  // Sols statiques de chaque zone (teintes propres à chaque zone). Construits
+  // une fois pour toutes : l'échange logique de praticabilité n'affecte pas
+  // les graphismes déjà dessinés.
+  scenePlaine.addChild(buildGround(map, ZONES[0].couleurSolA, ZONES[0].couleurSolB));
+  sceneCaverne.addChild(buildGround(mapCaverne, ZONES[1].couleurSolA, ZONES[1].couleurSolB));
+
+  // Portails (« trous » de caverne) des zones qui en ont un : ellipse sombre
+  // + anneau violet, même zIndex que le sol (-1), insérés après lui.
+  for (const def of ZONES) {
+    if (def.portail === null) continue;
+    const vue = createPortalView();
+    const { x, y } = gridToScreen(def.portail.x, def.portail.z);
+    vue.position.set(x, y);
+    vue.zIndex = -1;
+    sceneParZone.get(def.id)?.addChild(vue);
+  }
+
+  // Seule la zone courante est visible.
+  for (const [id, conteneur] of sceneParZone) conteneur.visible = id === etatZone.id;
 
   const playerView = createPlayerView();
-  scene.addChild(playerView);
+  sceneParZone.get(etatZone.id)?.addChild(playerView);
   player.view = { object: playerView }; // pont logique → rendu
 
   // Les PNJ sont des entités comme une autre (grid + view) : le système de
   // rendu les place et les trie sans connaître leur nature.
   for (const npc of npcs) {
     const view = createNpcView(npc.color);
-    scene.addChild(view);
+    scenePlaine.addChild(view); // les PNJ n'existent qu'en plaine
     world.add({ grid: { x: npc.x, z: npc.z }, view: { object: view } });
   }
 
@@ -149,7 +219,7 @@ async function main(): Promise<void> {
   // grille tant qu'elle est vivante (occupancy.free libère la case à sa mort).
   const foes: FoeEntity[] = createFoeSpawns(
     map,
-    occupancy,
+    occupancyPlaine, // les créatures n'existent qu'en plaine
     isFree,
     Math.floor(GRID_WIDTH / 2),
     Math.floor(GRID_HEIGHT / 2),
@@ -161,7 +231,7 @@ async function main(): Promise<void> {
   const foeEntities = new Map<FoeEntity, Entity>();
   for (const foe of foes) {
     const view = createNpcView(foe.foe.def.couleur);
-    scene.addChild(view);
+    scenePlaine.addChild(view); // les créatures n'existent qu'en plaine
     foe.view = { object: view }; // pont logique → rendu (même convention que les PNJ)
     const entity: Entity = { grid: foe.grid, view: { object: view }, foe: { def: foe.foe.def, pv: foe.foe.def.pvMax } };
     world.add(entity);
@@ -169,6 +239,27 @@ async function main(): Promise<void> {
   }
 
   app.stage.addChild(scene);
+
+  // ── Transition de zone : échange le contenu, repositionne le joueur ────
+  // Logique (praticabilité/occupation/état) puis rendu (visibilité, vue du
+  // joueur re-rattachée — PixiJS la détache automatiquement de son ancien
+  // conteneur), puis position du joueur sur la case d'arrivée.
+  const changerZone = (id: string): void => {
+    const def = zoneParId(id);
+    if (def === undefined || def.id === etatZone.id) return;
+    appliquerZoneLogique(def.id);
+
+    for (const [zoneId, conteneur] of sceneParZone) conteneur.visible = zoneId === def.id;
+    sceneParZone.get(def.id)?.addChild(playerView);
+
+    player.grid = { ...def.arrivee };
+    player.moveTarget = undefined;
+    player.moveProgress = undefined;
+    player.path = undefined;
+
+    notifier(`→ ${def.nom}`);
+    persister();
+  };
 
   // Arène de combat (P2) : scène Pixi parallèle à la scène monde. Pendant un
   // combat, la scène monde est masquée et l'arène prend le relais.
@@ -201,6 +292,7 @@ async function main(): Promise<void> {
       seed,
       x: player.grid.x,
       z: player.grid.z,
+      mapId: etatZone.id,
       origine: a?.origineId,
       voie: a?.voieId ?? undefined,
       niveau: a?.niveau,
@@ -232,7 +324,7 @@ async function main(): Promise<void> {
         const view = foe.view?.object as { destroy(): void } | undefined;
         view?.destroy();
         foe.view = undefined;
-        occupancy.free(foe.grid.x, foe.grid.z);
+        occupancyCourante.free(foe.grid.x, foe.grid.z);
         // Récompenses : XP + butin (mutation en place de l'avatar),
         // notifications éphémères puis sauvegarde explicite.
         const a = player.avatar;
@@ -331,8 +423,9 @@ async function main(): Promise<void> {
 
   const onGridClick = setupClickHandler({
     map,
-    occupancy,
+    occupancy: occupancyPlaine,
     player,
+    zone: etatZone,
     npcs,
     foes,
     isFree,
@@ -359,6 +452,7 @@ async function main(): Promise<void> {
   mustPresent<HTMLButtonElement>("new-game").addEventListener("click", () => {
     clearSave();
     seed = WORLD_SEED;
+    changerZone(ZONES[0].id); // retour à la plaine (no-op si on n'y est déjà)
     questLog.reinitialiser();
     player.grid = { x: Math.floor(GRID_WIDTH / 2), z: Math.floor(GRID_HEIGHT / 2) };
     player.moveTarget = undefined;
@@ -381,9 +475,20 @@ async function main(): Promise<void> {
   });
 
   // 9. Boucle de jeu : systèmes exécutés dans l'ordre.
+  // Déclencheur de portail : marcher sur la case portail de la zone courante
+  // téléporte vers la zone destination. Inactif pendant un combat (l'arène
+  // a alors la main) ; l'arrivée n'est jamais la case portail → pas de boucle.
+  const systemPortails: System = () => {
+    if (combatUi.isActive()) return;
+    const p = etatZone.portail;
+    if (p === null || etatZone.destination === null) return;
+    if (player.grid.x === p.x && player.grid.z === p.z) changerZone(etatZone.destination);
+  };
+
   setupKeyboard();
   const systems: System[] = [
     setupMovement(player, isFree, () => combatUi.isActive()), // logique de déplacement (données pures)
+    systemPortails,                 // déclenchement des portails entre zones
     marker.system,                  // surbrillance cible + flash rouge
     setupRender(),                  // synchronise les vues Pixi avec les données
     setupHud(player, mustPresent<HTMLElement>("hud")),
@@ -393,7 +498,7 @@ async function main(): Promise<void> {
       if (index === 2) spellbook.api.toggle(); // bouton 📖 → Sorts
       if (index === 3) options.api.toggle(); // bouton ⚙️ → Options
     }),
-    setupMinimap(player, map, mustPresent<HTMLElement>("bottom-bar")), // mini map (canvas 1 px/tuile)
+    setupMinimap(player, etatZone, map, mustPresent<HTMLElement>("bottom-bar")), // mini map (canvas 1 px/tuile, sensible aux zones)
     dialogue.system,                // clavier de dialogue (Espace/Entrée/E/Échap)
     journal.system,                 // panneau Journal (Échap ferme, re-render par signature)
     fiche.system,                   // panneau Inventaire (Échap ferme, re-render par signature)

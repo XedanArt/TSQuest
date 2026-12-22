@@ -57,6 +57,7 @@ docs/
 | 24 | [24_quetes.md](03_systemes_jeu/24_quetes.md) | Système de quêtes, dialogue Hades-like, Journal (onglets Quêtes/Informations) |
 | 25 | [25_equipement.md](03_systemes_jeu/25_equipement.md) | Équipement v1 (8 slots, bonus, poids, interface « sac » 2 volets) |
 | 26 | [26_minimap.md](03_systemes_jeu/26_minimap.md) | Mini map (canvas 1 px/tuile, coin inférieur droit) |
+| 27 | [27_multimaps.md](03_systemes_jeu/27_multimaps.md) | Multi-maps : zones (Plaine, Caverne), portails, sauvegarde `mapId` |
 
 ## 04 — Pilotage du projet (`04_pilotage/`)
 
