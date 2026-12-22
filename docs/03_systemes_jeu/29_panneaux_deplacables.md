@@ -1,7 +1,7 @@
 # 29 — Panneaux déplaçables à la souris
 
 > Couches concernées : interface DOM (`src/ui/draggable.ts` + CSS dans `index.html`).
-> Tous les panneaux modaux (« Personnage », « Inventaire/Sac », « Journal », « Sorts », « Options », et tout panneau futur) peuvent être **déplacés à la souris en les tenant par leur en-tête**, dans la limite de l'écran.
+> Tous les panneaux modaux (« Personnage », « Inventaire/Sac », « Journal », « Sorts », « Options », et tout panneau futur) peuvent être **déplacés à la souris en les tenant par leur en-tête**. Bornage permissif (une bande de 60 px doit rester visible) ; positions **persistées dans le localStorage**.
 
 ## Principe
 
@@ -14,8 +14,8 @@ rendreDeplacable(panneau: HTMLElement, cle: string, poignee?: HTMLElement): void
 - **Poignée de drag** = l'en-tête du panneau (`.fiche-header` ou `.journal-header`), en excluant les boutons (le ✕ de fermeture reste cliquable).
 - **Mécanique** : `pointerdown` sur la poignée → suivi `pointermove`/`pointerup` sur `window`. Le déplacement utilise `transform: translate(dx, dy)` (aucun toucher à `left`/`top`, donc aucun reflow et la taille du panneau ne change jamais).
 - **Seuil de glisser** : 4 px. En dessous, c'est un simple clic (les onglets du Journal etc. continuent de fonctionner normalement).
-- **Clamp à l'écran** : à chaque déplacement, `dx` et `dy` sont bornés à `[0, taille de la fenêtre - taille du panneau]`. Le panneau ne peut jamais quitter l'écran, ni même en sortir partiellement.
-- **Mémorisation** : une `Map` au niveau module conserve la position par clé (`"personnage"`, `"sac"`, `"journal"`, `"sorts"`, `"options"`). Les panneaux étant reconstruits à chaque ouverture, la position est retrouvée à la réouverture (dans la session ; non persistée sur disque pour l'instant).
+- **Bornage permissif (« laxiste »)** : le panneau peut dépasser de l'écran de n'importe quel côté (ex. son coin haut-droit posé contre le bord gauche de l'écran), à condition qu'une bande d'au moins `MARGE_VISIBLE` (60 px) reste visible pour le retrouver. Le bornage est resynchronisé à chaque ouverture du panneau (utile si la fenêtre a changé de taille entre-temps).
+- **Mémorisation + persistance** : une `Map` au niveau module conserve la position par clé (`"personnage"`, `"sac"`, `"journal"`, `"sorts"`, `"options"`), et chaque déplacement la persiste dans le `localStorage` (clé `tsquest:positions-panneaux`, JSON `{ cle: {x, y} }`). Les positions survivent donc aux rechargements et aux sessions suivantes. Lecture tolérante : toute donnée invalide est ignorée ; si le `localStorage` est indisponible (navigation privée…), on retombe sur la simple mémorisation de session.
 
 ## CSS associé (dans `<head>` de `index.html`)
 
@@ -44,4 +44,4 @@ La clé doit être **stable** (même chaîne pour le même type de panneau) et *
 ## Vérification
 
 - `npm run build` (exit 0).
-- Test automatisé headless (événements `PointerEvent` synthétiques) : glisser → `translate` correct ; clic simple → aucun déplacement ; arrachement hors écran → position bornée à l'intérieur de la fenêtre.
+- Test automatisé headless (événements `PointerEvent` synthétiques) : glisser → `translate` correct ; clic simple → aucun déplacement ; glisser hors écran → position bornée à la marge de 60 px ; écriture `localStorage` vérifiée.

@@ -3,9 +3,12 @@
  * « Journal », « Sorts », « Options » et tout panneau futur).
  *
  * Principe : on attrape le panneau par son EN-TÊTE (poignée) pour le déplacer.
- * Le panneau reste toujours entièrement visible dans l'écran : la position est
- * bornée aux limites de la fenêtre. La position de chaque panneau est mémorisée
- * pour la session (même si le panneau est reconstruit à chaque ouverture).
+ * Le déplacement est « laxiste » : un panneau peut dépasser de l'écran
+ * (ex. son coin haut-droit posé contre le bord gauche), à condition qu'une
+ * bande d'au moins MARGE_VISIBLE px reste visible pour le retrouver.
+ *
+ * Les positions sont mémorisées par clé ET persistées dans le localStorage :
+ * elles survivent donc aux rechargements de page et aux sessions suivantes.
  *
  * Usage : après avoir monté un panneau, appeler
  *     rendreDeplacable(panneau, "cle-unique");
@@ -14,14 +17,65 @@
  * type de panneau à l'autre.
  */
 
-/** Position mémorisée de chaque panneau déplaçable, par clé (session). */
-const positions = new Map<string, { x: number; y: number }>();
+/** Clé localStorage sous laquelle les positions sont persistées. */
+const CLE_STOCKAGE = "tsquest:positions-panneaux";
+
+/** Bande minimale (px) qui doit rester visible pour pouvoir récupérer le panneau. */
+const MARGE_VISIBLE = 60;
 
 /** Seuil (px) de souris à parcouru avant de considérer un glisser (pas un clic). */
 const SEUIL_GLISSE = 4;
 
+/** Position mémorisée de chaque panneau déplaçable, par clé. */
+const positions = new Map<string, { x: number; y: number }>(chargerPositions());
+
 function borner(valeur: number, min: number, max: number): number {
   return Math.min(Math.max(valeur, min), Math.max(min, max));
+}
+
+/** Lit les positions persistées (localStorage). Tolérant : toute donnée invalide est ignorée. */
+function chargerPositions(): Map<string, { x: number; y: number }> {
+  try {
+    const brut = localStorage.getItem(CLE_STOCKAGE);
+    if (brut === null) return new Map();
+    const donnees = JSON.parse(brut) as Record<string, { x: number; y: number }>;
+    const map = new Map<string, { x: number; y: number }>();
+    for (const [cle, pos] of Object.entries(donnees)) {
+      if (typeof pos?.x === "number" && typeof pos?.y === "number") {
+        map.set(cle, { x: pos.x, y: pos.y });
+      }
+    }
+    return map;
+  } catch {
+    return new Map();
+  }
+}
+
+/** Mémorise une position en mémoire ET dans le localStorage. */
+function memoriserPosition(cle: string, x: number, y: number): void {
+  positions.set(cle, { x, y });
+  try {
+    localStorage.setItem(CLE_STOCKAGE, JSON.stringify(Object.fromEntries(positions)));
+  } catch {
+    // localStorage indisponible (navigation privée…) : la session suffit.
+  }
+}
+
+/**
+ * Borne « laxiste » d'une position : le panneau peut sortir de l'écran de
+ * n'importe quel côté, tant qu'une bande de MARGE_VISIBLE px reste visible.
+ * Bornage resynchronisé à l'affichage (au cas où la fenêtre aurait changé
+ * entre-temps, ou après un redimensionnement).
+ */
+function bornerPosition(
+  panneau: HTMLElement,
+  x: number,
+  y: number,
+): { x: number; y: number } {
+  return {
+    x: borner(x, -(panneau.offsetWidth - MARGE_VISIBLE), window.innerWidth - MARGE_VISIBLE),
+    y: borner(y, -(panneau.offsetHeight - MARGE_VISIBLE), window.innerHeight - MARGE_VISIBLE),
+  };
 }
 
 /** Applique la position (translate) d'un panneau. */
@@ -31,7 +85,8 @@ function appliquerPosition(panneau: HTMLElement, x: number, y: number): void {
 
 /**
  * Rend un panneau déplaçable à la souris : on le déplace en tenant son
- * en-tête (ou la poignée fournie), dans la limite de l'écran.
+ * en-tête (ou la poignée fournie), avec un bornage permissif (une bande
+ * MARGE_VISIBLE px doit rester visible). La position est persistée.
  *
  * @param panneau  l'élément racine du panneau à déplacer.
  * @param cle      clé stable identifiant le panneau (mémorise la position).
@@ -53,7 +108,8 @@ export function rendreDeplacable(
   // Position mémorisée déjà appliquée (panneau reconstruit à l'ouverture).
   const memorisee = positions.get(cle);
   if (memorisee !== undefined) {
-    appliquerPosition(panneau, memorisee.x, memorisee.y);
+    const borne = bornerPosition(panneau, memorisee.x, memorisee.y);
+    appliquerPosition(panneau, borne.x, borne.y);
   }
 
   poigneeElement.addEventListener("pointerdown", (eventBrut: Event) => {
@@ -77,18 +133,12 @@ export function rendreDeplacable(
         enGlissement = true;
         document.body.classList.add("panneau-en-cours-de-deplacement");
       }
-      const x = borner(
+      derniere = bornerPosition(
+        panneau,
         memoriseeAuDepart.x + (evMove.clientX - departSouris.x),
-        0,
-        window.innerWidth - panneau.offsetWidth,
-      );
-      const y = borner(
         memoriseeAuDepart.y + (evMove.clientY - departSouris.y),
-        0,
-        window.innerHeight - panneau.offsetHeight,
       );
-      derniere = { x, y };
-      appliquerPosition(panneau, x, y);
+      appliquerPosition(panneau, derniere.x, derniere.y);
     };
 
     const surFin = (): void => {
@@ -97,7 +147,7 @@ export function rendreDeplacable(
       window.removeEventListener("pointercancel", surFin as EventListener);
       document.body.classList.remove("panneau-en-cours-de-deplacement");
       if (enGlissement) {
-        positions.set(cle, derniere);
+        memoriserPosition(cle, derniere.x, derniere.y);
       }
     };
 
