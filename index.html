@@ -218,10 +218,15 @@
         flex: 1 1 auto;
         min-height: 0;
         display: grid;
-        grid-template-columns: repeat(4, var(--sac-case));
+        /* Nombre de colonnes ADAPTATIF : le navigateur place autant de
+           cases de --sac-case que la largeur le permet (4 sur un écran
+           large, moins si le volet rétrécit) — jamais de débordement /
+           superposition. Le scroll vertical n'apparaît que si nécessaire. */
+        grid-template-columns: repeat(auto-fill, var(--sac-case));
         grid-auto-rows: var(--sac-case);
         gap: var(--panneau-gap);
         overflow-y: auto;
+        overflow-x: hidden;
         align-content: start;
         justify-content: start;
       }
