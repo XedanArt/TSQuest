@@ -230,6 +230,14 @@
         align-content: start;
         justify-content: start;
       }
+      /* Les cases de l'inventaire S'ADAPTEST À leur piste de grille
+         (au lieu d'imposer leur largeur fixe --panneau-case = 56px).
+         C'est la piste (--sac-case) qui fait foi : plus jamais de
+         chevauchement, quelle que soit la taille des cases. */
+      .sac-colonne-grille > * {
+        width: 100%;
+        height: 100%;
+      }
       /* ── Journal : deux colonnes (liste des quêtes à gauche, détail
          à droite). La liste scrolle vers le bas sans changer la taille
          du panneau. ── */
