@@ -139,6 +139,10 @@ export function setupCharacterSheet(
 
     contenu.appendChild(voletEquipement(a));
     contenu.appendChild(voletInventaire(a));
+    // Une fois les grilles en place dans le DOM : ajuster le nombre de
+    // cases vides pour qu'elles descendent jusqu'en bas du volet (hauteur
+    // réelle de l'écran). requestAnimationFrame = après le layout.
+    requestAnimationFrame(ajusterGrilles);
   }
 
   // ── Volet gauche : équipement (silhouette + stats compactes) ──────────
@@ -264,11 +268,45 @@ export function setupCharacterSheet(
     return volet;
   }
 
-  /** Nombre de cases affichées par colonne d'inventaire : chaque catégorie
-   * a une grille de cases fixes bornée (≈ 6 rangées de 4) — pas de barre
-   * de scroll : le nombre est choisi pour que tout tienne dans le volet,
-   * cases vides comprises. */
-  const CASES_PAR_COLONNE = 24;
+  /** Nombre minimal de cases affichées par colonne d'inventaire (base : 4
+   * rangées de 4). À l'ouverture/rendu du panneau, `ajusterGrilles()`
+   * AJOUTE ensuite des cases vides jusqu'à atteindre le bas du volet — la
+   * hauteur réelle de l'écran fait foi, jamais de scroll ni de débordement
+   * horizontal (la grille impose exactement 4 colonnes). */
+  const CASES_PAR_COLONNE = 16;
+
+  /** Remplit dynamiquement chaque grille de catégorie : mesure la hauteur
+   * réellement disponible et ajoute (ou retire) des cases vides pour que la
+   * grille descende jusqu'en bas du volet. Appelé après chaque rendu. */
+  function ajusterGrilles(): void {
+    for (const grille of container.querySelectorAll<HTMLElement>(".sac-colonne-grille")) {
+      const style = getComputedStyle(grille);
+      const interligne = parseFloat(style.rowGap);
+      const hauteurCase = parseFloat(style.gridAutoRows);
+      const pasReel = (Number.isFinite(hauteurCase) ? hauteurCase : 40) + (Number.isFinite(interligne) ? interligne : 0);
+      const hauteur = grille.clientHeight;
+      if (hauteur <= 0 || pasReel <= 0) continue;
+      const rangnees = Math.max(1, Math.floor((hauteur + interligne) / pasReel));
+      const cible = rangnees * 4; // 4 colonnes garanties par grille.
+      let actuelles = grille.children.length;
+      const categorie = grille.parentElement?.querySelector(".sac-categorie-titre")?.textContent ?? "inventaire";
+      while (actuelles < cible) {
+        const vide = div("panneau-case panneau-case-vide");
+        vide.textContent = "·";
+        brancherTooltip(vide, () => `Emplacement libre — ${categorie.toLowerCase()}`);
+        grille.appendChild(vide);
+        actuelles++;
+      }
+      // Fenêtre rétrécie : retirer les cases vides superflues (jamais les
+      // cases remplies, qui restent en tête de grille).
+      while (actuelles > cible && grille.lastElementChild !== null) {
+        const dernier = grille.lastElementChild;
+        if (!dernier.classList.contains("panneau-case-vide")) break;
+        grille.removeChild(dernier);
+        actuelles--;
+      }
+    }
+  }
 
   /** Une colonne d'inventaire : titre + grille fixe de cases (objets
    * d'abord, puis cases vides pointillées jusqu'à CASES_PAR_COLONNE).
