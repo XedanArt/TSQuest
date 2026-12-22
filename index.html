@@ -24,9 +24,10 @@
         --panneau-hauteur: min(680px, 86vh);
         --panneau-case: 56px;
         --panneau-gap: 8px;
-        /* Cases de l'inventaire (colonnes) : un peu plus petites que
-           --panneau-case (utilisé par Sorts / bottom bar). */
-        --sac-case: 44px;
+        /* Cases de l'inventaire (colonnes) : plus petites que
+           --panneau-case (utilisé par Sorts / bottom bar) pour tenir
+           4 colonnes de cases par catégorie. */
+        --sac-case: 36px;
       }
       /* Carré doré de l'en-tête : icône du panneau avant le titre. */
       .panneau-icone {
@@ -217,7 +218,7 @@
         flex: 1 1 auto;
         min-height: 0;
         display: grid;
-        grid-template-columns: repeat(2, var(--sac-case));
+        grid-template-columns: repeat(4, var(--sac-case));
         grid-auto-rows: var(--sac-case);
         gap: var(--panneau-gap);
         overflow-y: auto;
@@ -1122,9 +1123,9 @@
       .sac-detail-desc {
         color: #b9bdd8;
         font-size: 12px;
-        overflow: hidden;
-        text-overflow: ellipsis;
-        white-space: nowrap;
+        /* La description passe à la ligne pour être lisible en entier. */
+        overflow-wrap: anywhere;
+        white-space: normal;
       }
       /* Rectangle englobant sous la silhouette : stats + poids. */
       .sac-encadre {

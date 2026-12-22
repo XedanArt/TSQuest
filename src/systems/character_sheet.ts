@@ -265,8 +265,9 @@ export function setupCharacterSheet(
     return volet;
   }
 
-  /** Nombre de cases affichées par colonne d'inventaire (4×3) : la grille
-   * fait toujours la même taille, cases vides comprises. */
+  /** Nombre de cases affichées par colonne d'inventaire (4×3) : chaque
+   * catégorie a une grille de 4 colonnes de cases fixes ; la grille fait
+   * toujours la même taille, cases vides comprises. */
   const CASES_PAR_COLONNE = 12;
 
   /** Une colonne d'inventaire : titre + grille fixe de cases (objets
