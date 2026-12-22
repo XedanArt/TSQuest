@@ -4,7 +4,7 @@
 
 Déroulé du bootstrap :
 
-1. Récupération des éléments DOM (`#app`, `#hud`) — plantage explicite si absent (`mustPresent`).
+1. Récupération des éléments DOM (`#app`, `#fiche-perso`, …) — plantage explicite si absent (`mustPresent`).
 2. Création du `TileMap` (seedé) et du `GameWorld` (miniplex) + du joueur au centre.
 3. `await app.init({ background: BG_COLOR, resizeTo: window })` — **obligatoirement await** en Pixi 8.
 4. `app.stage.addChild(...)` : sol statique, vue du joueur.

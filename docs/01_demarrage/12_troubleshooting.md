@@ -21,7 +21,7 @@ Norme impossible : `keyboard.ts` gère déjà le `blur`. Si le symptôme réappa
 Ouvrir la console développeur (F12). Causes typiques :
 
 - `app.init()` non awaité → Pixi 8 exige l'attente de l'init avant tout `addChild` ;
-- élément DOM absent (`#app`, `#hud`) → `mustPresent` lève une erreur explicite ;
+- élément DOM absent (`#app`, `#fiche-perso`, …) → `mustPresent` lève une erreur explicite ;
 - WebGL désactivé dans le navigateur ;
 - **élément DOM construit en JS mais jamais rattaché au document** → voir l'étude de cas ci-dessous.
 

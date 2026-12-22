@@ -83,7 +83,7 @@ Accès : `SORTS` (table complète), `sortsDeOrigine(id)`, `getSort(id)`, `sortsD
 
 ## Intégration au jeu (état actuel)
 
-- **HUD** (`src/systems/hud.ts`) : ligne « Sorts signature » listant les sorts de l'Origine du joueur avec leur coût PA.
+- **Fiche Personnage** (`src/systems/fiche_personnage.ts`) : section « Sorts connus » listant les sorts de l'Origine **et** de la Voie avec leur coût PA (tooltip = effet).
 - **Sauvegarde** : rien à sauvegarder — les sorts sont **dérivés** de l'Origine (`sortsDeOrigine(origineId)`), donc automatiquement cohérents après chargement (pas de duplication de source de vérité).
 - **Combat** : pas encore implémenté — c'est l'étape suivante. La formule de dégâts existe déjà (`computeSpellDamage` dans `stats.ts`).
 

@@ -5,7 +5,7 @@
 1. Ouvrir le jeu (dev : `npm run dev`, prod : servir `dist/`).
 2. **Aucune sauvegarde valide** : l'écran de choix d'**Origine** s'ouvre, puis l'écran de choix de **Voie** (filtre les sorts, docs/22). La partie démarre avec l'avatar computing depuis ces choix.
 3. **Sauvegarde valide** : reprise directe (voie, niveau, XP et inventaire restaurés).
-4. Le HUD (haut gauche) affiche la **fiche personnage** (Origine, Voie, Niveau, barre XP, PV, PA·PM, stats, sorts, inventaire) ; la bottom bar (bas) affiche orbe de PV, slots rapides, sorts et boutons système.
+4. L'onglet système **🧙 Personnage** (bottom bar) affiche la fiche personnage (Origine, Voie, Niveau, barre XP, PV, PA·PM, stats, sorts) ; la bottom bar affiche aussi orbe de PV, slots rapides, sorts et les autres boutons système.
 5. Le joueur apparaît **à sa position sauvegardée** si une sauvegarde valide existe (case praticable et non occupée), sinon au centre de la carte.
 
 ## Clic-déplacer (contrôle principal, ADR-007)
@@ -53,7 +53,7 @@
 
 - Le sprite du joueur est ancré aux pieds et interpolé (smoothstep) entre deux tuiles.
 - Le tri en profondeur masque correctement le joueur derrière/derrière les rochers selon sa position.
-- Le HUD ne se met à jour que lorsque la case change (pas de re-render inutile).
+- La fiche personnage ne se met à jour que lorsque sa signature change (pas de re-render inutile).
 
 ## Sauvegarde
 

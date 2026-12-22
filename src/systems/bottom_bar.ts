@@ -9,14 +9,14 @@
  *  3. **Barre de sorts** : grille FIXE de 3 rangées × 10 colonnes ; les
  *     sorts connus remplissent les cases de gauche à droite, le reste est
  *     composé de cases vides (jamais de « vide » → taille toujours stable).
- *  4. **Boutons système** (grille 4×2) : 4 boutons réels (🎒 Inventaire,
- *     📜 Journal, 📖 Sorts, ⚙️ Options) + 4 emplacements réservés à
- *     venir, pour anticiper la place des futurs panneaux.
+ *  4. **Boutons système** (grille 4×2) : 5 boutons réels (🧙 Personnage,
+ *     🎒 Inventaire, 📜 Journal, 📖 Sorts, ⚙️ Options) + 3 emplacements
+ *     réservés à venir, pour anticiper la place des futurs panneaux.
  *
  * Toutes les cases utilisent la même taille (variable CSS `--bb-case`) et
  * la hauteur de la barre est figée : aucun élément ne peut redimensionner.
  *
- * Comme `hud.ts`, la structure est construite UNE seule fois puis le
+ * Comme les autres panneaux, la structure est construite UNE seule fois puis le
  * contenu n'est rafraîchi que quand une clé de changement pertinent bouge
  * (origine, voie, PV) — pas de re-render à chaque frame.
  *
@@ -55,9 +55,10 @@ export const ICON_PAR_ELEMENT: Record<ElementId, string> = {
   neutre: "⚔️",
 };
 
-/** Boutons système : [icône, tooltip]. Les 4 index sont câblés dans main.ts
- * (0=🎒 Inventaire, 1=📜 Journal, 2=📖 Sorts, 3=⚙️ Options). */
+/** Boutons système : [icône, tooltip]. Les 5 index sont câblés dans main.ts
+ * (0=🧙 Personnage, 1=🎒 Inventaire, 2=📜 Journal, 3=📖 Sorts, 4=⚙️ Options). */
 const BOUTONS_SYSTEME: readonly (readonly [string, string])[] = [
+  ["🧙", "Personnage"],
   ["🎒", "Inventaire"],
   ["📜", "Journal"],
   ["📖", "Sorts"],
@@ -85,8 +86,8 @@ export function infoBulleSort(sort: Sort): string {
  * et retourne le système de rafraîchissement (à ajouter à la boucle).
  *
  * @param onSysClick - (optionnel) appelé avec l'index du bouton système
- * cliqué (0=🎒 Inventaire, 1=📜 Journal, 2=📖 Sorts, 3=⚙️ Options).
- * main.ts branche les 4 index sur les panneaux correspondants.
+ * cliqué (0=🧙 Personnage, 1=🎒 Inventaire, 2=📜 Journal, 3=📖 Sorts,
+ * 4=⚙️ Options). main.ts branche les 5 index sur les panneaux correspondants.
  */
 export function setupBottomBar(
   player: PlayerEntity,
@@ -152,7 +153,7 @@ export function setupBottomBar(
     }
   }
 
-  // ── 4. Boutons système : 4 réels + 4 emplacements réservés (grille 4×2,
+  // ── 4. Boutons système : 5 réels + 3 emplacements réservés (grille 4×2,
   //     taille figée, place anticipée pour les futurs panneaux). ─────────
   const sys = div("bb-section bb-system");
   BOUTONS_SYSTEME.forEach(([icone, tip], index) => {
@@ -166,7 +167,7 @@ export function setupBottomBar(
     }
     sys.appendChild(b);
   });
-  for (let i = 0; i < 4; i++) {
+  for (let i = 0; i < 3; i++) {
     const reserve = div("bb-slot bb-slot-vide");
     reserve.textContent = "·";
     brancherTooltip(reserve, () => "Emplacement réservé — à venir");

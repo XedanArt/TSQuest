@@ -312,60 +312,41 @@
         flex-direction: column;
         gap: 10px;
       }
-      /* Fiche personnage hors combat (HUD) : panneau DOM construit par
-         src/systems/hud.ts (classes hud-* ci-dessous). */
-      #hud {
-        position: fixed;
-        top: 12px;
-        left: 12px;
-        width: 240px;
-        color: #e8e8f0;
-        font: 13px/1.5 "Consolas", "Menlo", monospace;
-        background: rgba(10, 12, 30, 0.6);
-        border: 1px solid rgba(255, 255, 255, 0.12);
-        border-radius: 8px;
-        padding: 8px 12px;
-        pointer-events: none;
-        box-sizing: border-box;
-      }
-      #hud .hud-titre {
-        font-size: 15px;
-        font-weight: bold;
-        color: #7cfc8a;
-        margin-bottom: 4px;
-      }
-      #hud .hud-ligne {
+      /* Classes génériques des panneaux « fiche » (lignes d'information,
+         barres de progression, séparateurs) : utilisées par la Fiche
+         Personnage (src/systems/fiche_personnage.ts). */
+      .fiche-ligne {
         display: flex;
         justify-content: space-between;
         gap: 8px;
       }
-      #hud .hud-label {
+      .fiche-label {
         color: #b9bdd8;
       }
-      #hud .hud-valeur {
+      .fiche-valeur {
         text-align: right;
         white-space: nowrap;
       }
-      #hud .hud-barre {
+      .fiche-barre {
         height: 8px;
         background: rgba(255, 255, 255, 0.08);
         border-radius: 4px;
         overflow: hidden;
         margin: 2px 0 4px;
       }
-      #hud .hud-barre-remplissage {
+      .fiche-barre-remplissage {
         height: 100%;
         background: #7cfc8a;
         transition: width 0.2s ease;
       }
-      #hud .hud-barre-xp {
+      .fiche-barre-xp {
         background: #9ad0ff;
       }
-      #hud .hud-separateur {
+      .fiche-separateur {
         border-top: 1px solid rgba(255, 255, 255, 0.1);
         margin: 6px 0;
       }
-      #hud .hud-liste {
+      .fiche-liste {
         color: #c9cde6;
         font-size: 12px;
       }
@@ -495,11 +476,12 @@
         border-color: #ffd479;
         background: rgba(44, 54, 96, 0.95);
       }
-      /* ── Voiles des panneaux modaux (Inventaire, Journal, Sorts,
-         Options) : mêmes règles d'affichage pour les quatre conteneurs.
+      /* ── Voiles des panneaux modaux (Personnage, Inventaire, Journal,
+         Sorts, Options) : mêmes règles d'affichage pour les cinq conteneurs.
          Chaque panneau interne est construit par src/systems/*.ts. ── */
       #journal,
       #fiche,
+      #fiche-perso,
       #spellbook,
       #options {
         position: fixed;
@@ -1419,7 +1401,7 @@
   </head>
   <body>
     <div id="app"></div>
-    <div id="hud"></div>
+    <div id="fiche-perso"></div>
     <div id="bottom-bar"></div>
     <div id="dialogue"></div>
     <div id="journal"></div>

@@ -51,8 +51,8 @@ function div(cls: string): HTMLDivElement {
   return d;
 }
 
-/** Libellé court d'une stat primaire. */
-const LIBELLE_STAT: Record<"force" | "agilite" | "intelligence" | "chance", string> = {
+/** Libellé court d'une stat primaire. Exporté : réutilisé par la fiche Personnage. */
+export const LIBELLE_STAT: Record<"force" | "agilite" | "intelligence" | "chance", string> = {
   force: "Force",
   agilite: "Agilité",
   intelligence: "Intelligence",
@@ -414,8 +414,9 @@ export function setupCharacterSheet(
   return { api, system };
 }
 
-/** Texte du tooltip d'un objet : nom, slot, bonus, description. */
-function tooltipBonusItem(itemId: string): string {
+/** Texte du tooltip d'un objet : nom, slot, bonus, description.
+ * Exporté : réutilisé par la fiche Personnage (slots d'équipement lecture seule). */
+export function tooltipBonusItem(itemId: string): string {
   const def = getItem(itemId);
   if (def === undefined) return "";
   const parties: string[] = [def.nom];

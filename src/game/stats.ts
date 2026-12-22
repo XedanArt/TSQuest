@@ -126,7 +126,7 @@ export function critChance(agilite: number): number {
 }
 
 /**
- * Stat principale d'une origine (utilisée par les sorts et le HUD) :
+ * Stat principale d'une origine (utilisée par les sorts et la fiche Personnage) :
  * celle qui domine le plus par rapport aux autres.
  */
 export function mainStat(a: AvatarState): { nom: string; valeur: number } {

@@ -102,19 +102,19 @@ Cumul pour passer de 1 à n+1 : `xpTotalPourNiveau(n)`. **Premier jet** — à
 - Usage actuel : récompenses de combat. Futurs usages : quête terminée, objet
   légendaire, passage de zone…
 
-## 5. HUD hors combat (`src/systems/hud.ts`)
+## 5. Fiche personnage — panneau « 🧙 Personnage » (22.12.2026)
 
-Le HUD est devenu un vrai panneau DOM (auparavant : `textContent` brut) :
+Le HUD hors combat (`src/systems/hud.ts`, `#hud`) a été **supprimé** : ses
+informations vivent désormais dans un panneau modal au dimensionnement fixe,
+ouvert par le premier bouton système de la bottom bar — voir
+[28_fiche_personnage.md](28_fiche_personnage.md).
 
-- Fiche personnage : **Origine, Voie, Niveau, barre XP (xp/seuil), barre PV,
-  PA · PM, stats primaires, Position** ;
-- **Sorts** réellement utilisables (`sortsDeJoueur` : origine **et** voie) ;
-- **Inventaire** (`nomDeItem` × quantité) ou « Inventaire : vide ».
-- La structure est construite **une seule fois** ; le rafraîchissement est gated
-  par une clé de déduplication (`origine:voie:niveau:xp:pv:position`) — toujours
-  pas de re-render inutile à chaque frame.
-- CSS : classes `hud-*` dans `<head>` de `index.html` (convention : tout le CSS
-  vit dans `index.html`).
+- Volet gauche : équipement en **lecture seule** (8 emplacements) + stats ;
+- Volet droit : Origine, Voie, Niveau, barre XP, PV, PA·PM, sorts connus
+  (`sortsDeJoueur` : origine **et** voie) + sections réservées.
+- Le rafraîchissement reste gated par une signature (pas de re-render inutile).
+- CSS : classes génériques `.fiche-*` dans `<head>` de `index.html`
+  (convention : tout le CSS vit dans `index.html`).
 
 ## 6. Sauvegarde (format v1, inchangé)
 
@@ -147,4 +147,4 @@ inventaire : initialisés à leurs valeurs par défaut). Validation au chargemen
 - [ ] Montée de niveau = restauration totale PV/PM/PA (vs += différentiel) ;
 - [ ] Butin : 1 trophée par ennemi, pas de taux de chute aléatoire ;
 - [ ] Une seule voie par partie, figée au démarrage (vs réentraînement en jeu) ;
-- [ ] Barre XP bleue / PV verte dans le HUD : palette à confirmer.
+- [ ] Barre XP bleue / PV verte dans la Fiche Personnage : palette à confirmer.

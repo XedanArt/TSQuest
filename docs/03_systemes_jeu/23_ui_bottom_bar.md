@@ -9,7 +9,7 @@ Une barre épaisse fixée en bas de l'écran (`#bottom-bar`), visible en permane
 1. **Orbe de PV** — un cercle avec le portrait du joueur, rempli « à la liquide » par un dégradé rouge dont la hauteur reflète `pv / pvMax`, et le texte `pv/pvMax` en bas.
 2. **Grille rapide 2×2** — **4 emplacements vides définitifs** (pointillés, numérotés), réservés aux **potions / consommables**. Les items équipés n'y sont **plus** affichés.
 3. **Barre de sorts centrale** — grille **fixe de 3 rangées × 10 colonnes (30 cases)** ; les sorts remplissent la grille de gauche à droite, le reste est complété par des **cases vides visibles** (principe : « plutôt des cases vides que rien »). Chaque carré de sort a une **barre gauche colorée selon l'élément** (palette identique au panneau de combat). Survol = tooltip (nom, coût PA, portée, effet).
-4. **Boutons système 4×2** — 🎒 Inventaire, 📜 Journal, 📖 Sorts, ⚙️ Options (**tous câblés** depuis le 22.12.2026) + **4 emplacements réservés** (pointillés, non cliquables) pour anticiper de futurs panneaux.
+4. **Boutons système 4×2** — 🧙 Personnage, 🎒 Inventaire, 📜 Journal, 📖 Sorts, ⚙️ Options (**tous câblés** depuis le 22.12.2026) + **3 emplacements réservés** (pointillés, non cliquables) pour anticiper de futurs panneaux.
 5. **Mini map** (22.12.2026) — vue de dessus de la carte tout à droite, plus haute que la barre (déborde vers le haut). Voir [26_minimap.md](26_minimap.md).
 
 ## Dimensions figées (CSS variables)
@@ -41,7 +41,7 @@ Une barre épaisse fixée en bas de l'écran (`#bottom-bar`), visible en permane
 ## Décisions v1 (volontairement minimal)
 
 - **Pas de lancement de sort depuis la barre** : le combat a son propre panneau (`combat_ui.ts`). La barre est un miroir informatif + tooltips.
-- **HUD existant conservé** : la fiche personnage (`#hud`, haut gauche) reste intacte — la liste des sorts y apparaît donc en double pour l'instant (redondance acceptée, à reconsidérer si ça gêne).
+- **HUD supprimé** (22.12.2026) : l'ancien panneau `#hud` (haut gauche) a été remplacé par l'onglet système **🧙 Personnage** (`src/systems/fiche_personnage.ts`) — voir [28_fiche_personnage.md](28_fiche_personnage.md).
 - **Barre masquée en combat** (`.cache`) : le panneau `#combat` affiche déjà PV/PA, éviter le chevauchement.
 - `#dialogue` positionné à `bottom: 152px` pour ne pas être masqué par la barre.
 
@@ -51,11 +51,11 @@ Identique à `#combat .combat-btn[data-element]` : feu `#ff7a5c`, air `#9ad0ff`,
 
 ## Châssis de panneau unifié (22.12.2026)
 
-Les quatre panneaux modaux ouverts depuis les boutons système — **Inventaire** (`#fiche`), **Journal** (`#journal`), **Sorts** (`#spellbook`) et **Options** (`#options`) — partagent un même châssis CSS : variables `--panneau-largeur` / `--panneau-hauteur` (taille **fixe**, identique quel que soit le contenu), classes `.panneau-icone` (icône du bouton dans l'en-tête, avant le titre), `.panneau-case` / `.panneau-case-vide`, `.grille-cases`. Le panneau **Sorts** (`src/systems/spellbook.ts`) affiche une grille fixe de **30 cases (3×10)** : sorts connus à gauche, cases vides pointillées ensuite (mêmes données/tooltips que la barre de sorts, réutilisés depuis `bottom_bar.ts`). Panneau **Options** (`src/systems/options.ts`) : placeholder « bientôt ».
+Les cinq panneaux modaux ouverts depuis les boutons système — **Personnage** (`#fiche-perso`), **Inventaire** (`#fiche`), **Journal** (`#journal`), **Sorts** (`#spellbook`) et **Options** (`#options`) — partagent un même châssis CSS : variables `--panneau-largeur` / `--panneau-hauteur` (taille **fixe**, identique quel que soit le contenu), classes `.panneau-icone` (icône du bouton dans l'en-tête, avant le titre), `.panneau-case` / `.panneau-case-vide`, `.grille-cases`. Le panneau **Sorts** (`src/systems/spellbook.ts`) affiche une grille fixe de **30 cases (3×10)** : sorts connus à gauche, cases vides pointillées ensuite (mêmes données/tooltips que la barre de sorts, réutilisés depuis `bottom_bar.ts`). Panneau **Options** (`src/systems/options.ts`) : placeholder « bientôt ».
 
 Chaque panneau se ferme par **Échap**, le bouton ✕ de son en-tête ou un clic hors du panneau (voile).
 
-**Convention des titres (22.12.2026)** : les titres de panneaux sont **secs** — « Inventaire », « Sorts », « Journal », « Options », sans sous-titre descriptif (même pour les tooltips des boutons système).
+**Convention des titres (22.12.2026)** : les titres de panneaux sont **secs** — « Personnage », « Inventaire », « Sorts », « Journal », « Options », sans sous-titre descriptif (même pour les tooltips des boutons système).
 
 **Sorts — deux colonnes (22.12.2026)** : le panneau Sorts suit le même pattern que le Journal. Colonne gauche : grille fixe de 30 cases en **4 par ligne** (classes dédiées `.sorts-colonne-gauche`), cases remplies cliquables pour sélectionner un sort. Colonne droite (`.sorts-detail`) : descriptif du sort sélectionné (nom, élément, coût PA, portée, zone, puissance, effet), ou message d'invite tant qu'aucune sélection n'existe. La sélection est re-validée à chaque rendu et remise à zéro à la fermeture. Les cases affichent l'icône seule (le nom se lit dans le détail), la tooltip partageant `infoBulleSort`.
 
@@ -67,4 +67,4 @@ Chaque panneau se ferme par **Échap**, le bouton ✕ de son en-tête ou un clic
 - Vrais réglages dans Options (audio, affichage, contrôles).
 - Plus de sorts par joueur (au fil des voies) : les cases vides du grimoire se rempliront d'elles-mêmes.
 - Remplacement des emojis par de vrais assets (portrait par Origine, icônes de sorts).
-- Réflexion sur la redondance HUD ↔ barre (déplacer la liste des sorts depuis le HUD).
+- ~~Réflexion sur la redondance HUD ↔ barre~~ : résolu — le HUD a été supprimé au profit de l'onglet 🧙 Personnage (22.12.2026).

@@ -6,7 +6,7 @@
  * « touche pressée » du clavier.
  *
  * Ordre des systèmes (chaque étape ajoute la sienne) :
- *   movement → portails → marker → render → hud → bottom-bar → minimap → dialogue → journal → fiche → spellbook → options → save
+ *   movement → portails → marker → render → bottom-bar → minimap → dialogue → journal → fiche → fiche-perso → spellbook → options → save
  */
 import { Application, Container } from "pixi.js";
 import { BG_COLOR, GRID_HEIGHT, GRID_WIDTH, WORLD_SEED } from "./game/config";
@@ -34,7 +34,7 @@ import { setupCharacterSheet } from "./systems/character_sheet";
 import { setupSpellbook } from "./systems/spellbook";
 import { setupOptions } from "./systems/options";
 import { setupDialogue } from "./systems/dialogue";
-import { setupHud } from "./systems/hud";
+import { setupFichePersonnage } from "./systems/fiche_personnage";
 import { setupMarker } from "./systems/marker";
 import { setupMovement } from "./systems/movement";
 import { setupRender } from "./systems/render";
@@ -368,15 +368,23 @@ async function main(): Promise<void> {
   // Journal (P2 étape 7) : panneau modal ouvert depuis le bouton 📜.
   const journal = setupJournal(mustPresent<HTMLElement>("journal"), questLog);
 
-  // Fiche personnage (P2 étape 8) : modal ouvert depuis le bouton 🎒.
+  // Inventaire (P2 étape 8) : modal ouvert depuis le bouton 🎒 (variable
+  // historique `fiche` : panneau Sac, châssis .fiche-panel).
   const fiche = setupCharacterSheet(
     mustPresent<HTMLElement>("fiche"),
     () => player.avatar,
     persister,
   );
 
-  // Panneaux Sorts et Options : même châssis commun que Journal/Fiche
-  // (taille fixe quel que soit le contenu). Boutons 📖 (index 2) et ⚙️ (3).
+  // Fiche Personnage : modal ouvert depuis le bouton 🧙 (premier bouton).
+  // Remplace l'ancien HUD hors combat (src/systems/hud.ts, supprimé).
+  const fichePerso = setupFichePersonnage(
+    mustPresent<HTMLElement>("fiche-perso"),
+    () => player.avatar,
+  );
+
+  // Panneaux Sorts et Options : même châssis commun que Journal/Inventaire
+  // (taille fixe quel que soit le contenu). Boutons 📖 (index 3) et ⚙️ (4).
   const spellbook = setupSpellbook(player, mustPresent<HTMLElement>("spellbook"));
   const options = setupOptions(mustPresent<HTMLElement>("options"));
 
@@ -460,6 +468,7 @@ async function main(): Promise<void> {
     player.path = undefined;
     dialogue.api.close();
     fiche.api.close();
+    fichePerso.api.close();
     journal.api.close();
     spellbook.api.close();
     options.api.close();
@@ -491,17 +500,18 @@ async function main(): Promise<void> {
     systemPortails,                 // déclenchement des portails entre zones
     marker.system,                  // surbrillance cible + flash rouge
     setupRender(),                  // synchronise les vues Pixi avec les données
-    setupHud(player, mustPresent<HTMLElement>("hud")),
     setupBottomBar(player, mustPresent<HTMLElement>("bottom-bar"), (index) => {
-      if (index === 0) fiche.api.toggle(); // bouton 🎒 → Inventaire (équipement + objets)
-      if (index === 1) journal.api.toggle(); // bouton 📜 → Journal
-      if (index === 2) spellbook.api.toggle(); // bouton 📖 → Sorts
-      if (index === 3) options.api.toggle(); // bouton ⚙️ → Options
+      if (index === 0) fichePerso.api.toggle(); // bouton 🧙 → Personnage (lecture seule)
+      if (index === 1) fiche.api.toggle(); // bouton 🎒 → Inventaire (équipement + objets)
+      if (index === 2) journal.api.toggle(); // bouton 📜 → Journal
+      if (index === 3) spellbook.api.toggle(); // bouton 📖 → Sorts
+      if (index === 4) options.api.toggle(); // bouton ⚙️ → Options
     }),
     setupMinimap(player, etatZone, map, mustPresent<HTMLElement>("bottom-bar")), // mini map (canvas 1 px/tuile, sensible aux zones)
     dialogue.system,                // clavier de dialogue (Espace/Entrée/E/Échap)
     journal.system,                 // panneau Journal (Échap ferme, re-render par signature)
     fiche.system,                   // panneau Inventaire (Échap ferme, re-render par signature)
+    fichePerso.system,              // panneau Personnage (Échap ferme, lecture seule)
     spellbook.system,               // panneau Sorts (Échap ferme, re-render par signature)
     options.system,                 // panneau Options (Échap ferme)
     saveSystem,                    // persistance localStorage

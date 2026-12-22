@@ -52,12 +52,13 @@ docs/
 | 19 | [19_origines.md](03_systemes_jeu/19_origines.md) | Catalogue des Origines (lore Vesper → code) |
 | 20 | [20_sorts.md](03_systemes_jeu/20_sorts.md) | Sorts signature (talents d'Origine, lore Vesper → code) |
 | 21 | [21_combat.md](03_systemes_jeu/21_combat.md) | Combat tour par tour 1v1 (moteur pur, bestiaire, UI) |
-| 22 | [22_voie_progression.md](03_systemes_jeu/22_voie_progression.md) | Voies, XP, montée de niveau, butin, HUD hors combat |
+| 22 | [22_voie_progression.md](03_systemes_jeu/22_voie_progression.md) | Voies, XP, montée de niveau, butin, Fiche Personnage |
 | 23 | [23_ui_bottom_bar.md](03_systemes_jeu/23_ui_bottom_bar.md) | Barre inférieure hors combat (orbe PV, slots rapides, sorts, boutons système) |
 | 24 | [24_quetes.md](03_systemes_jeu/24_quetes.md) | Système de quêtes, dialogue Hades-like, Journal (onglets Quêtes/Informations) |
 | 25 | [25_equipement.md](03_systemes_jeu/25_equipement.md) | Équipement v1 (8 slots, bonus, poids, interface « sac » 2 volets) |
 | 26 | [26_minimap.md](03_systemes_jeu/26_minimap.md) | Mini map (canvas 1 px/tuile, coin inférieur droit) |
 | 27 | [27_multimaps.md](03_systemes_jeu/27_multimaps.md) | Multi-maps : zones (Plaine, Caverne), portails, sauvegarde `mapId` |
+| 28 | [28_fiche_personnage.md](03_systemes_jeu/28_fiche_personnage.md) | Fiche Personnage (onglet système 🧙) : équipement en lecture seule, stats, sorts connus |
 
 ## 04 — Pilotage du projet (`04_pilotage/`)
 
