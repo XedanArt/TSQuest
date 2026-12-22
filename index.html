@@ -985,6 +985,16 @@
         color: #ffd479;
         font-weight: bold;
       }
+      /* ── Fiche Personnage (volet gauche) : silhouette compactée et
+         descriptif des caractéristiques ancré EN BAS du volet, juste après
+         les items équipés. Scoped via #fiche-perso pour ne pas affecter
+         l'Inventaire. ── */
+      #fiche-perso .silhouette {
+        zoom: 0.8;
+      }
+      #fiche-perso .sac-volet-gauche .sac-encadre {
+        margin-top: auto;
+      }
       .sac-categorie-titre {
         color: #b9bdd8;
         font-size: 12px;
