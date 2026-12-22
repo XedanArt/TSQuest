@@ -28,6 +28,11 @@
            --panneau-case (utilisé par Sorts / bottom bar) pour tenir
            4 colonnes de cases par catégorie. */
         --sac-case: 40px;
+        /* Cases de la bottom bar : taille unique de toutes les cases
+           (rapides, sorts, système, section combat). Déclarées ici pour
+           être partagées entre #bottom-bar et le panneau #combat. */
+        --bb-case: 34px;
+        --bb-gap: 4px;
       }
       /* Carré doré de l'en-tête : icône du panneau avant le titre. */
       .panneau-icone {
@@ -718,10 +723,12 @@
       #combat {
         display: none;
         position: fixed;
-        bottom: 12px;
+        /* Posé AU-DESSUS de la bottom bar (jamais de chevauchement :
+           la barre reste visible pendant le combat depuis le 22.12). */
+        bottom: calc(var(--bb-case) * 3 + var(--bb-gap) * 2 + 16px + 12px);
         left: 50%;
         transform: translateX(-50%);
-        width: min(760px, calc(100vw - 24px));
+        width: min(680px, calc(100vw - 24px));
         color: #e8e8f0;
         font: 13px/1.5 "Consolas", "Menlo", monospace;
         background: rgba(10, 12, 30, 0.92);
@@ -1273,11 +1280,10 @@
          Pendant un combat, la section .bb-combat prend le relais et les
          cases de sorts deviennent cliquables (la barre reste visible). ── */
       #bottom-bar {
-        /* Tailles FIGÉES : --bb-case = taille unique de toutes les cases,
-           la hauteur de la barre est dérivée (3 rangées de cases de sorts +
-           padding). Aucun élément ne peut changer de dimensions. */
-        --bb-case: 34px;
-        --bb-gap: 4px;
+        /* Tailles FIGÉES : --bb-case/--bb-gap sont déclarées sur :root
+           (partagées avec le panneau #combat). La hauteur de la barre est
+           dérivée (3 rangées de cases de sorts + padding). Aucun élément
+           ne peut changer de dimensions. */
         position: fixed;
         bottom: 0;
         left: 0;
@@ -1526,7 +1532,7 @@
         background: rgba(44, 54, 96, 0.95);
       }
       .bb-combat-log {
-        width: 170px;
+        width: 150px;
         height: calc(var(--bb-case) * 3 + var(--bb-gap) * 2 - 8px);
         overflow-y: auto;
         font-size: 10px;
