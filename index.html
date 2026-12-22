@@ -234,8 +234,10 @@
         grid-template-columns: repeat(auto-fill, var(--sac-case));
         grid-auto-rows: var(--sac-case);
         gap: 6px; /* resserré pour 4 cases de 40px par colonne catégorie */
-        overflow-y: auto;
-        overflow-x: hidden;
+        /* Pas de barre de scroll : le nombre de cases par colonne est
+           borné côté code (CASES_PAR_COLONNE) pour que tout tienne ; on
+           masque au passage tout débordement résiduel. */
+        overflow: hidden;
         align-content: start;
         justify-content: start;
       }

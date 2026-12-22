@@ -265,11 +265,10 @@ export function setupCharacterSheet(
   }
 
   /** Nombre de cases affichées par colonne d'inventaire : chaque catégorie
-   * a une grille de cases fixes qui descend jusqu'en bas du volet (≈ 8
-   * rangées de 4) ; la grille scrolle en interne si nécessaire, cases
-   * vides comprises — le bloc de description (.sac-detail) n'est jamais
-   * déformé. */
-  const CASES_PAR_COLONNE = 32;
+   * a une grille de cases fixes bornée (≈ 6 rangées de 4) — pas de barre
+   * de scroll : le nombre est choisi pour que tout tienne dans le volet,
+   * cases vides comprises. */
+  const CASES_PAR_COLONNE = 24;
 
   /** Une colonne d'inventaire : titre + grille fixe de cases (objets
    * d'abord, puis cases vides pointillées jusqu'à CASES_PAR_COLONNE).
