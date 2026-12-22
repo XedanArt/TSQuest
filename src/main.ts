@@ -420,8 +420,11 @@ async function main(): Promise<void> {
   });
 
   // Enveloppe du CombatUi : au début d'un combat, bascule vers l'arène.
+  // Le spread relaie TOUTES les méthodes de baseCombatUi (y compris celles
+  // utilisées par la section combat de la bottom bar) ; seul `start` est
+  // redéfini pour ajouter le basculement scène → arène.
   const combatUi: CombatUi = {
-    isActive: () => baseCombatUi.isActive(),
+    ...baseCombatUi,
     start: (foe) => {
       arena.enter({ nom: foe.foe.def.nom, couleur: foe.foe.def.couleur });
       scene.visible = false;
@@ -580,7 +583,7 @@ async function main(): Promise<void> {
       if (index === 2) journal.api.toggle(); // bouton 📜 → Journal
       if (index === 3) spellbook.api.toggle(); // bouton 📖 → Sorts
       if (index === 4) options.api.toggle(); // bouton ⚙️ → Options
-    }, slotsApi),
+    }, slotsApi, combatUi),
     setupMinimap(player, etatZone, map, mustPresent<HTMLElement>("bottom-bar")), // mini map (canvas 1 px/tuile, sensible aux zones)
     dialogue.system,                // clavier de dialogue (Espace/Entrée/E/Échap)
     journal.system,                 // panneau Journal (Échap ferme, re-render par signature)

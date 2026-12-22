@@ -6,7 +6,8 @@ assumées de la tranche.
 
 ## Le principe en une phrase
 
-Cliquer sur un ennemi **adjacent** déclenche un duel 1v1 : le joueur dépense ses
+Cliquer sur un ennemi **adjacent** prépare un duel 1v1 : le combat ne démarre
+qu'au clic sur « Prêt » (dans la bottom bar). Ensuite le joueur dépense ses
 PA (sorts d'Origine + Frappe) tant que son tour dure, puis l'ennemi joue (pas
 glouton + attaque), et ainsi de suite jusqu'à la mort de l'un des deux.
 
@@ -16,7 +17,7 @@ glouton + attaque), et ainsi de suite jusqu'à la mort de l'un des deux.
 |---|---|---|
 | `src/game/enemies.ts` | Bestiaire : définitions des ennemis + placement des spawns | **données pures uniquement** (comme `npcs.ts`, `origines.ts`) |
 | `src/game/combat.ts` | Moteur de combat : session, sorts, Frappe, IA ennemie | **logique pure** : aucun DOM, aucun Pixi |
-| `src/systems/combat_ui.ts` | Panneau DOM `#combat` : boutons, barres PV, log | lecture seule de la session : il appelle le moteur puis relit `etat()` |
+| `src/systems/combat_ui.ts` | Contrat `CombatUi` + panneau DOM `#combat` (réduit informatif) | lecture seule de la session : il appelle le moteur puis relit `etat()` |
 
 Le moteur modifie **directement les entités réelles** : `player.avatar.pv/pa`
 et `foe.foe.pv`. Les entités restent la source de vérité — pas de copie
@@ -28,7 +29,10 @@ d'état à resynchroniser.
 clic sur ennemi adjacent (interaction.ts)
         │
         ▼
-combat_ui.start(foe)          ← panneau visible, actif = true
+combat_ui.start(foe)          ← phase « préparée », actif = true
+        │                        (sorts/Frappe/Fin du tour grisés)
+        ▼
+bouton « Prêt » (bottom bar)  ← session.demarrer() : initiative 50/50
         │
         ▼
 main.ts : blocked() → true    ← movement.ts gèle tout mouvement
@@ -129,8 +133,11 @@ le spawn, l'IA et le panneau suivent les données.
 - Log limité à 40 lignes (les plus anciennes décalées).
 - rng **dédié par combat** : `mulberry32((0xc0ffee + n*0x9e37) >>> 0)` —
   chaque combat est reproductible et indépendant du RNG de la map.
-- La bottom bar est masquée pendant le combat (classe `.cache`)
-  car le panneau occupe la même place.
+- La bottom bar **reste visible** pendant le combat : sa section `.bb-combat`
+  (boutons Prêt / Frappe / Fin du tour + mini-log scrollable) prend le relais
+  des actions, et les cases de sorts de la barre deviennent cliquables
+  (`peutLancerSort`/`lancerSort`). Le panneau `#combat` est réduit à un état
+  informatif (cartes PV, phase, pips PA, distance, « Continuer »).
 - `isActive()` est consommé par `main.ts` pour geler le mouvement
   (`setupMovement(player, isFree, blocked)`).
 

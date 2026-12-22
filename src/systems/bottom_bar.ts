@@ -10,7 +10,10 @@
  *  3. **Barre de sorts** : grille FIXE de 3 rangées × 10 colonnes ; les
  *     sorts connus remplissent les cases de gauche à droite, le reste est
  *     composé de cases vides (jamais de « vide » → taille toujours stable).
- *  4. **Boutons système** (grille 4×2) : 5 boutons réels (🧙 Personnage,
+ *     En combat, ces cases deviennent les sorts du combat (clic → lancer).
+ *  4. **Section combat** (affichée UNIQUEMENT pendant un combat) : boutons
+ *     ✅ Prêt / 🗡️ Frappe / ⏭️ Fin du tour + mini-log scrollable des tours.
+ *  5. **Boutons système** (grille 4×2) : 5 boutons réels (🧙 Personnage,
  *     🎒 Inventaire, 📜 Journal, 📖 Sorts, ⚙️ Options) + 3 emplacements
  *     réservés à venir, pour anticiper la place des futurs panneaux.
  *
@@ -25,14 +28,17 @@
  * sont des EMOJIS placeholder (maps en bas de module), facilement
  * remplaçables par de vraies images plus tard.
  *
- * La barre est masquée pendant un combat (classe `.cache`) : le panneau
- * de combat affiche déjà PV et PA.
+ * La barre N'EST PLUS masquée pendant un combat : la section `.bb-combat`
+ * (boutons Prêt/Frappe/Fin du tour + mini-log) prend le relais et les
+ * cases de sorts deviennent cliquables. Le panneau `#combat` reste un
+ * réduit informatif (cartes PV, phase, pips PA).
  */
 import { sortsDeJoueur } from "../game/spells";
 import { getItem } from "../game/items";
 import type { ElementId } from "../game/origines";
 import type { Sort } from "../game/spells";
 import type { PlayerEntity, System } from "../game/world";
+import type { CombatUi } from "./combat_ui";
 import { brancherTooltip } from "./tooltip";
 
 /** Portrait placeholder par Origine (emoji, remplaçable par un asset).
@@ -110,12 +116,15 @@ export function infoBulleSort(sort: Sort): string {
  * 4=⚙️ Options). main.ts branche les 5 index sur les panneaux correspondants.
  * @param slots - (optionnel) API des slots rapides ; absente, les 4 cases
  * restent décoratives (pointillés), comme avant.
+ * @param combat - (optionnel) API du combat ; absente, la section `.bb-combat`
+ * n'est pas affichée et les cases de sorts restent inertes.
  */
 export function setupBottomBar(
   player: PlayerEntity,
   el: HTMLElement,
   onSysClick?: (index: number) => void,
   slots?: SlotsRapidesApi,
+  combat?: CombatUi,
 ): System {
   let last = "";
 
@@ -249,6 +258,8 @@ export function setupBottomBar(
   const sortsZone = div("bb-section bb-spells");
   sortsZone.title = "Sorts";
   let sortsSignature = "";
+  /** Boutons de sorts remplis (indice = index du sort) — cliquables en combat. */
+  let boutonsSorts: HTMLButtonElement[] = [];
 
   /** Nombre total de cases de sorts (3 rangées × 10 colonnes). */
   const NB_CASES_SOLDS = 30;
@@ -259,6 +270,7 @@ export function setupBottomBar(
     if (sig === sortsSignature) return;
     sortsSignature = sig;
     sortsZone.textContent = "";
+    boutonsSorts = [];
     const nbRemplies = Math.min(sorts.length, NB_CASES_SOLDS);
     for (let i = 0; i < nbRemplies; i++) {
       const s = sorts[i];
@@ -268,6 +280,8 @@ export function setupBottomBar(
       btn.dataset.element = s.element;
       btn.textContent = ICON_PAR_ELEMENT[s.element] ?? "✨";
       brancherTooltip(btn, () => infoBulleSort(s));
+      if (combat !== undefined) btn.addEventListener("click", () => combat.lancerSort(i));
+      boutonsSorts.push(btn);
       sortsZone.appendChild(btn);
     }
     // Cases vides : la grille fait TOUJOURS la même taille, qu'il y ait
@@ -300,7 +314,70 @@ export function setupBottomBar(
     sys.appendChild(reserve);
   }
 
-  el.append(sectionHp, quick, sortsZone, sys);
+  // ── 3-bis. Section combat : boutons d'action + mini-log, affichée
+  //     UNIQUEMENT pendant un combat (classe .cache sinon). Construite une
+  //     seule fois ; son contenu/visibilité suit `combat` via la signature.
+  const combatSection = div("bb-section bb-combat cache");
+  let boutonsCombatVisibles = false;
+
+  function boutonCombat(label: string, tip: string): HTMLButtonElement {
+    const b = document.createElement("button");
+    b.type = "button";
+    b.className = "bb-slot bb-combat-btn";
+    b.textContent = label;
+    brancherTooltip(b, () => tip);
+    return b;
+  }
+
+  const bPret = boutonCombat("✅ Prêt", "Lancer le combat (initiative)");
+  const bFrappe = boutonCombat("🗡️ Frappe", "Attaque basique neutre — portée 0-1 case");
+  const bFin = boutonCombat("⏭️ Fin du tour", "Terminer votre tour (phase ennemie)");
+  const combatLog = div("bb-combat-log");
+  combatSection.append(bPret, bFrappe, bFin, combatLog);
+
+  if (combat !== undefined) {
+    bPret.addEventListener("click", () => combat.preter());
+    bFrappe.addEventListener("click", () => combat.frapper());
+    bFin.addEventListener("click", () => combat.finDuTour());
+  }
+
+  /** Synchronise la section combat avec l'état du moteur (si présent). */
+  function afficherCombat(): void {
+    const enCombat = combat !== undefined && combat.isActive();
+    combatSection.classList.toggle("cache", !enCombat);
+    if (!enCombat) {
+      // Hors combat : tout est remis à zéro (cases de sorts actives, log vide).
+      if (boutonsCombatVisibles) {
+        boutonsCombatVisibles = false;
+        for (const b of boutonsSorts) b.disabled = false;
+        combatLog.textContent = "";
+      }
+      return;
+    }
+    boutonsCombatVisibles = true;
+    const commence = combat.aCommence();
+    const finie = combat.estFinie();
+    bPret.style.display = commence || finie ? "none" : "";
+    bFrappe.style.display = commence && !finie ? "" : "none";
+    bFin.style.display = commence && !finie ? "" : "none";
+    bPret.disabled = commence || finie;
+    bFrappe.disabled = finie || !combat.peutFrapper();
+    bFin.disabled = finie;
+    for (let i = 0; i < boutonsSorts.length; i++) {
+      boutonsSorts[i].disabled = finie || !combat.peutLancerSort(i);
+    }
+    // Mini-log : reconstruit à chaque changement de clé (≤ 40 divs).
+    combatLog.textContent = "";
+    for (const l of combat.getLignes()) {
+      const ligne = document.createElement("div");
+      ligne.className = "bb-combat-ligne";
+      ligne.textContent = l;
+      combatLog.appendChild(ligne);
+    }
+    combatLog.scrollTop = combatLog.scrollHeight;
+  }
+
+  el.append(sectionHp, quick, sortsZone, combatSection, sys);
 
   // ── Rafraîchissement (uniquement quand la clé change) ──────────────────
   return (world, _dt) => {
@@ -314,13 +391,15 @@ export function setupBottomBar(
       const cds = slots.getSlots().map((_, i) => Math.ceil(slots.getCooldown(i)));
       slotsKey = `:${slots.getSlots().join(",")}:${cds.join(",")}`;
     }
+    const combatKey = combat !== undefined ? `:${combat.signature()}` : "";
     const key = a
-      ? `${a.origineId}:${a.voieId}:${a.pv}/${a.pvMax}${slotsKey}`
-      : `sans-avatar${slotsKey}`;
+      ? `${a.origineId}:${a.voieId}:${a.pv}/${a.pvMax}${slotsKey}${combatKey}`
+      : `sans-avatar${slotsKey}${combatKey}`;
     if (key === last) return;
     last = key;
 
     afficherSlots();
+    afficherCombat();
 
     if (a === undefined) {
       textePv.textContent = "—";

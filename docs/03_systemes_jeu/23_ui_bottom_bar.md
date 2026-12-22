@@ -1,16 +1,17 @@
-# 23 — UI hors combat : la barre inférieure (bottom bar)
+# 23 — UI : la barre inférieure (bottom bar)
 
-> Ajoutée en P2 (session du 21.12.2026), mise aux normes fixes le 22.12.2026. Inspirée de **Dofus** et **Baldur's Gate 3**.
+> Ajoutée en P2 (session du 21.12.2026), mise aux normes fixes le 22.12.2026, enrichie d'une section combat le 22.12.2026. Inspirée de **Dofus** et **Baldur's Gate 3**.
 
 ## Ce que c'est
 
-Une barre épaisse fixée en bas de l'écran (`#bottom-bar`), visible en permanence hors combat. De gauche à droite :
+Une barre épaisse fixée en bas de l'écran (`#bottom-bar`), visible **en permanence** (y compris en combat : sa section combat prend alors le relais des actions). De gauche à droite :
 
 1. **Orbe de PV** — un cercle avec le portrait du joueur, rempli « à la liquide » par un dégradé rouge dont la hauteur reflète `pv / pvMax`, et le texte `pv/pvMax` en bas.
 2. **Grille rapide 2×2** — **4 emplacements vides définitifs** (pointillés, numérotés), réservés aux **potions / consommables**. Les items équipés n'y sont **plus** affichés.
 3. **Barre de sorts centrale** — grille **fixe de 3 rangées × 10 colonnes (30 cases)** ; les sorts remplissent la grille de gauche à droite, le reste est complété par des **cases vides visibles** (principe : « plutôt des cases vides que rien »). Chaque carré de sort a une **barre gauche colorée selon l'élément** (palette identique au panneau de combat). Survol = tooltip (nom, coût PA, portée, effet).
-4. **Boutons système 4×2** — 🧙 Personnage, 🎒 Inventaire, 📜 Journal, 📖 Sorts, ⚙️ Options (**tous câblés** depuis le 22.12.2026) + **3 emplacements réservés** (pointillés, non cliquables) pour anticiper de futurs panneaux.
-5. **Mini map** (22.12.2026) — vue de dessus de la carte tout à droite, plus haute que la barre (déborde vers le haut). Voir [26_minimap.md](26_minimap.md).
+4. **Section combat** (22.12.2026, masquée hors combat via `.bb-combat.cache`) — boutons `✅ Prêt` / `🗡️ Frappe` / `⏭️ Fin du tour` + **mini-log** scrollable (40 lignes). Les cases de sorts de la barre deviennent cliquables pendant le combat. Voir [21_combat.md](21_combat.md).
+5. **Boutons système 4×2** — 🧙 Personnage, 🎒 Inventaire, 📜 Journal, 📖 Sorts, ⚙️ Options (**tous câblés** depuis le 22.12.2026) + **3 emplacements réservés** (pointillés, non cliquables) pour anticiper de futurs panneaux.
+6. **Mini map** (22.12.2026) — vue de dessus de la carte tout à droite, plus haute que la barre (déborde vers le haut). Voir [26_minimap.md](26_minimap.md).
 
 ## Dimensions figées (CSS variables)
 
@@ -24,7 +25,7 @@ Une barre épaisse fixée en bas de l'écran (`#bottom-bar`), visible en permane
 | CSS de la barre | `<head>` de `index.html` (convention du projet : tout le CSS y vit) |
 | Conteneur `<div id="bottom-bar">` | `<body>` de `index.html` (le HTML ne fournit que le conteneur) |
 | Câblage (ajout au tableau `systems`) | `src/main.ts` |
-| Masquage pendant un combat | `src/systems/combat_ui.ts` (classe `.cache`) |
+| Section combat (Prêt/Frappe/Fin + log) | contrat `CombatUi` de `src/systems/combat_ui.ts`, affiché/masqué par `bottom_bar.ts` selon `signature()` |
 
 ## Pattern suivi
 
@@ -40,9 +41,8 @@ Une barre épaisse fixée en bas de l'écran (`#bottom-bar`), visible en permane
 
 ## Décisions v1 (volontairement minimal)
 
-- **Pas de lancement de sort depuis la barre** : le combat a son propre panneau (`combat_ui.ts`). La barre est un miroir informatif + tooltips.
 - **HUD supprimé** (22.12.2026) : l'ancien panneau `#hud` (haut gauche) a été remplacé par l'onglet système **🧙 Personnage** (`src/systems/fiche_personnage.ts`) — voir [28_fiche_personnage.md](28_fiche_personnage.md).
-- **Barre masquée en combat** (`.cache`) : le panneau `#combat` affiche déjà PV/PA, éviter le chevauchement.
+- **La barre reste visible en combat** (22.12.2026) : la section `.bb-combat` (Prêt / Frappe / Fin du tour + mini-log) prend le relais des actions ; le panneau `#combat` est réduit à un état informatif (cartes PV, phase, pips PA, distance, « Continuer »).
 - `#dialogue` positionné à `bottom: 152px` pour ne pas être masqué par la barre.
 
 ## Palette des éléments (barre gauche des sorts)
@@ -64,6 +64,8 @@ Chaque panneau se ferme par **Échap**, le bouton ✕ de son en-tête ou un clic
 ## Étends futurs
 
 - Slots rapides fonctionnels (potions / consommables).
+- Raccourcis clavier pour lancer les sorts en combat.
+- Section combat étendue (historique détaillé des tours, infos combat).
 - Vrais réglages dans Options (audio, affichage, contrôles).
 - Plus de sorts par joueur (au fil des voies) : les cases vides du grimoire se rempliront d'elles-mêmes.
 - Remplacement des emojis par de vrais assets (portrait par Origine, icônes de sorts).

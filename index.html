@@ -1270,7 +1270,8 @@
       }
       /* ── Barre inférieure (façon Dofus/BG3) : construite par
          src/systems/bottom_bar.ts dans le div #bottom-bar du body.
-         Masquée pendant un combat (classe .cache). ── */
+         Pendant un combat, la section .bb-combat prend le relais et les
+         cases de sorts deviennent cliquables (la barre reste visible). ── */
       #bottom-bar {
         /* Tailles FIGÉES : --bb-case = taille unique de toutes les cases,
            la hauteur de la barre est dérivée (3 rangées de cases de sorts +
@@ -1488,6 +1489,54 @@
         border-color: #7cfc8a;
         background: rgba(44, 54, 96, 0.95);
       }
+      /* Bouton de sort désactivé (combat : PA insuffisant ou combat fini). */
+      .bb-sort:disabled {
+        opacity: 0.4;
+        cursor: not-allowed;
+      }
+      /* ── Section combat de la bottom bar : affichée uniquement pendant un
+         combat (classe .cache sinon). Boutons d'action + mini-log scrollable,
+         hauteur limitée à celle de la barre (3 rangées de cases + padding). ── */
+      .bb-combat {
+        flex: 0 0 auto;
+        display: flex;
+        align-items: center;
+        gap: var(--bb-gap);
+        padding: 4px;
+        border: 1px solid rgba(255, 255, 255, 0.14);
+        border-radius: 8px;
+        background: rgba(20, 24, 48, 0.6);
+        box-sizing: border-box;
+        height: calc(var(--bb-case) * 3 + var(--bb-gap) * 2);
+      }
+      .bb-combat.cache { display: none; }
+      .bb-combat-btn {
+        cursor: pointer;
+        font-size: 12px;
+        white-space: nowrap;
+        padding: 0 6px;
+        height: calc(var(--bb-case) * 2 + var(--bb-gap));
+      }
+      .bb-combat-btn:disabled {
+        opacity: 0.4;
+        cursor: not-allowed;
+      }
+      .bb-combat-btn:not(:disabled):hover {
+        border-color: #ffd27a;
+        background: rgba(44, 54, 96, 0.95);
+      }
+      .bb-combat-log {
+        width: 170px;
+        height: calc(var(--bb-case) * 3 + var(--bb-gap) * 2 - 8px);
+        overflow-y: auto;
+        font-size: 10px;
+        line-height: 1.35;
+        color: #b9bdd8;
+        padding: 2px 4px;
+        box-sizing: border-box;
+        scrollbar-width: thin;
+      }
+      .bb-combat-ligne { padding: 1px 0; }
     </style>
     <script>
       window.addEventListener("error", (e) =>

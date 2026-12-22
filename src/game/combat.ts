@@ -88,8 +88,9 @@ export function startCombat(opts: CombatOptions): CombatSession {
   // Type explicite : le narrowing de TS ne traverse pas les fonctions
   // imbriquées ; on fige ici que l'avatar est garanti non undefined.
   const avatar: AvatarState = player.avatar;
-  // Bonus d'équipement figés au début du combat : la barre du bas est masquée
-  // pendant le combat, l'équipement ne peut donc pas changer en cours de route.
+  // Bonus d'équipement figés au début du combat : le panneau d'équipement
+  // n'est pas accessible pendant le combat, l'équipement ne peut donc pas
+  // changer en cours de route.
   const statsJoueur = statsEffectives(avatar);
   const def = foe.foe.def;
   let actif = true;

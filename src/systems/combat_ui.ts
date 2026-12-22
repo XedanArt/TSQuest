@@ -1,28 +1,31 @@
 /**
- * Interface de combat (P2) : panneau DOM `#combat`.
+ * Interface de combat (P2) : panneau DOM `#combat` + hooks de la bottom bar.
  *
  * Pur DOM (pas de Pixi) : le moteur (src/game/combat.ts) est piloté par
- * les actions du joueur, puis le panneau relit l'état de la session
- * (`etat()`) après chaque action pour rafraîchir barres, boutons et log.
+ * les actions du joueur, puis l'état de la session (`etat()`) est relit
+ * après chaque action pour rafraîchir barres, boutons et log.
  *
  * Flux : clic sur un ennemi adjacent (interaction.ts) → start(foe) →
- * le panneau s'affiche, le mouvement est bloqué (combat.isActive()) →
- * à la fin, bouton « Continuer » → onEnd(result, foe) côté main.ts.
+ * le mouvement est bloqué (combat.isActive()) ; le combat est « préparé »
+ * (sorts/Frappe/Fin du tour grisés) tant que le bouton « Prêt » de la
+ * bottom bar n'a pas été cliqué → clic « Prêt » → session.demarrer()
+ * (initiative aléatoire) → actions du joueur → fin → « Continuer » →
+ * onEnd(result, foe) côté main.ts.
  *
- * Mise en scène (P2) : en-tête avec les deux combattants (cartes nom +
- * barre de PV, indicateurs de phase, pips de PA), boutons de sorts accentués
- * par élément, log coloré. Le feedback des coups (arène Pixi) passe par
- * deps.onDamage, calculé en comparant les PV avant/après chaque action.
+ * L'UI d'actions est désormais dans la BOTTOM BAR (section `.bb-combat`,
+ * construite par src/systems/bottom_bar.ts) : la barre n'est plus masquée
+ * pendant un combat. Le panneau `#combat` reste un réduit informatif :
+ * en-tête (cartes PV + phase + pips PA), distance et bouton « Continuer ».
+ * Le log du combat vit en mémoire ici (tableau `lignesLog`) ; la bottom
+ * bar le recopie via `getLignes()` à chaque rafraîchissement.
  */
-import { FRAPPE, startCombat, type CombatResult, type CombatSession } from "../game/combat";
+import { startCombat, type CombatResult, type CombatSession } from "../game/combat";
 import type { FoeEntity } from "../game/enemies";
 import { mulberry32 } from "../game/rng";
-import { nomDeVoie } from "../game/origines";
 import { sortsDeJoueur } from "../game/spells";
 import type { IsFree } from "../game/pathfinding";
 import type { Sort } from "../game/spells";
 import type { PlayerEntity } from "../game/world";
-import { brancherTooltip } from "./tooltip";
 
 export interface CombatUiDeps {
   /** Conteneur du panneau (div vide `#combat` dans index.html). */
@@ -36,11 +39,36 @@ export interface CombatUiDeps {
   onDamage?: (cote: "joueur" | "ennemi", degats: number) => void;
 }
 
+/**
+ * Contrat complet exposé à la bottom bar (section `.bb-combat`) :
+ * état du combat + actions. La bottom bar se contente d'afficher et de
+ * relayer les clics — aucune logique de combat ici.
+ */
 export interface CombatUi {
-  /** Un combat est-il en cours (panneau visible) ? */
+  /** Un combat est-il en cours ? */
   isActive(): boolean;
-  /** Démarre un combat contre cet ennemi. */
+  /** Démarre un combat contre cet ennemi (phase « préparée »). */
   start(foe: FoeEntity): void;
+  /** Le combat a-t-il été lancé (clic « Prêt » effectué) ? */
+  aCommence(): boolean;
+  /** Le combat est-il terminé (victoire/défaite, en attente de « Continuer ») ? */
+  estFinie(): boolean;
+  /** Clé décrivant tout ce qui influence l'affichage (refresh de la barre). */
+  signature(): string;
+  /** Lignes du log du combat (lecture seule, cap 40). */
+  getLignes(): readonly string[];
+  /** Le sort d'indice donné peut-il être lancé maintenant ? */
+  peutLancerSort(index: number): boolean;
+  /** Lance le sort d'indice donné (no-op si le combat n'a pas commencé). */
+  lancerSort(index: number): void;
+  /** La frappe basique est-elle possible (PA suffisant) ? */
+  peutFrapper(): boolean;
+  /** Attaque basique neutre (no-op si le combat n'a pas commencé). */
+  frapper(): void;
+  /** Termine le tour du joueur (phase ennemie, PA restaurés). */
+  finDuTour(): void;
+  /** Bouton « Prêt » : lance réellement le combat (initiative). */
+  preter(): void;
 }
 
 /** Compteur de combats : chaque combat a sa propre graine déterministe. */
@@ -49,7 +77,7 @@ let nbCombats = 0;
 export function setupCombatUi(deps: CombatUiDeps): CombatUi {
   const { panel, player } = deps;
 
-  // ── Structure du panneau (en-tête combattants / actions / log) ─────────
+  // ── Structure du panneau (réduit informatif) ──────────────────────────
   panel.classList.add("combat-panel");
 
   const entete = document.createElement("div");
@@ -65,7 +93,7 @@ export function setupCombatUi(deps: CombatUiDeps): CombatUi {
   textePvEnnemi.className = "combat-card-pv";
   carteEnnemi.append(nomEnnemi, barreEnnemi.conteneur, textePvEnnemi);
 
-  // Indicateur de phase (centre) : « Votre tour » puis résultat.
+  // Indicateur de phase (centre) : « préparé », « votre tour » puis résultat.
   const phase = document.createElement("div");
   phase.className = "combat-phase";
 
@@ -82,23 +110,17 @@ export function setupCombatUi(deps: CombatUiDeps): CombatUi {
 
   entete.append(carteEnnemi, phase, carteJoueur);
 
-  const boutons = document.createElement("div");
-  boutons.className = "combat-buttons";
-
   // Indicateur de distance joueur↔ennemi (grille du monde, pas celle de l'arène).
   const distance = document.createElement("div");
   distance.className = "combat-distance";
   distance.hidden = true;
-
-  const log = document.createElement("div");
-  log.className = "combat-log";
 
   const bContinuer = document.createElement("button");
   bContinuer.className = "combat-btn combat-btn-continuer";
   bContinuer.textContent = "Continuer";
   bContinuer.hidden = true;
 
-  panel.append(entete, boutons, distance, log, bContinuer);
+  panel.append(entete, distance, bContinuer);
 
   // ── État courant ────────────────────────────────────────────────────────
   let session: CombatSession | null = null;
@@ -106,16 +128,16 @@ export function setupCombatUi(deps: CombatUiDeps): CombatUi {
   let fin: CombatResult | null = null;
   let finDeclaree = false;
   let actif = false;
-  let boutonsSorts: { b: HTMLButtonElement; sort: Sort }[] = [];
-  let bFrappe: HTMLButtonElement | null = null;
-  let bFin: HTMLButtonElement | null = null;
+  let commence = false;
+  let sortsCourants: readonly Sort[] = [];
+  let lignesLog: string[] = [];
+  let totalLignes = 0;
 
+  /** Ajoute une ligne au log (cap 40, le plus ancien tombe). */
   function logLigne(texte: string): void {
-    const ligne = document.createElement("div");
-    ligne.textContent = texte;
-    log.appendChild(ligne);
-    while (log.childNodes.length > 40) log.removeChild(log.firstChild!);
-    log.scrollTop = log.scrollHeight;
+    lignesLog.push(texte);
+    while (lignesLog.length > 40) lignesLog.shift();
+    totalLignes++;
   }
 
   /** Pips de PA : un losange par point maximal, remplis = disponibles. */
@@ -128,7 +150,7 @@ export function setupCombatUi(deps: CombatUiDeps): CombatUi {
     }
   }
 
-  /** Relit la session : barres, pips, distance, boutons, phase, fin. */
+  /** Relit la session : barres, pips, distance, phase, fin. */
   function refresh(): void {
     if (session === null) return;
     const e = session.etat();
@@ -138,12 +160,6 @@ export function setupCombatUi(deps: CombatUiDeps): CombatUi {
     textePvEnnemi.textContent = `${e.pvEnnemi}/${e.pvMaxEnnemi} PV`;
     barreEnnemi.conteneur.setAttribute("title", `${foeCourant?.foe.def.nom ?? "Ennemi"} : ${e.pvEnnemi}/${e.pvMaxEnnemi} PV`);
     majPips(e.paJoueur, e.paMaxJoueur);
-
-    for (const { b, sort } of boutonsSorts) {
-      b.disabled = fin !== null || !session.peutLancerSort(sort);
-    }
-    if (bFrappe !== null) bFrappe.disabled = fin !== null || !session.peutFrapper();
-    if (bFin !== null) bFin.disabled = fin !== null;
 
     if (fin !== null && !finDeclaree) {
       finDeclaree = true;
@@ -175,35 +191,21 @@ export function setupCombatUi(deps: CombatUiDeps): CombatUi {
     const result = fin;
     const foe = foeCourant;
     actif = false;
+    commence = false;
     session = null;
     distance.hidden = true;
     foeCourant = null;
     fin = null;
     finDeclaree = false;
-    boutonsSorts = [];
-    bFrappe = null;
-    bFin = null;
+    sortsCourants = [];
+    lignesLog = [];
+    totalLignes = 0;
     phase.classList.remove("phase-victoire", "phase-defaite");
     panel.classList.remove("visible");
-    document.getElementById("bottom-bar")?.classList.remove("cache");
     if (result !== null && foe !== null) deps.onEnd(result, foe);
   }
 
   bContinuer.addEventListener("click", terminerAffichage);
-
-  /** Tooltip complet d'un sort : effet, coût, portée, zone, voie. */
-  function infoBulleSort(sort: Sort): string {
-    const portee =
-      sort.porteeMin === sort.porteeMax
-        ? `portée ${sort.porteeMin}`
-        : `portée ${sort.porteeMin}–${sort.porteeMax}`;
-    const zone = sort.zone > 0 ? ` · zone ${sort.zone}` : "";
-    const voie =
-      sort.voie !== null
-        ? ` · Voie : ${nomDeVoie(player.avatar!.origineId, sort.voie)}`
-        : "";
-    return `${sort.effet} — ${sort.coutPA} PA · ${portee}${zone}${voie}`;
-  }
 
   // ── API publique ────────────────────────────────────────────────────────
   function start(foe: FoeEntity): void {
@@ -211,15 +213,17 @@ export function setupCombatUi(deps: CombatUiDeps): CombatUi {
     if (player.avatar === undefined) return; // pas d'avatar : pas de combat
 
     actif = true;
+    commence = false;
     fin = null;
     finDeclaree = false;
     foeCourant = foe;
     distance.hidden = false;
-    log.textContent = "";
+    lignesLog = [];
+    totalLignes = 0;
     nomEnnemi.textContent = foe.foe.def.nom;
-    phase.textContent = "⚔️ Votre tour";
+    phase.textContent = "⚔️ Combat préparé — cliquez sur « Prêt »";
     bContinuer.hidden = true;
-    document.getElementById("bottom-bar")?.classList.add("cache");
+    sortsCourants = sortsDeJoueur(player.avatar!.origineId, player.avatar!.voieId);
 
     // rng dédiée au combat : déterministe et reproductible (ADR).
     const rng = mulberry32((0xc0ffee + nbCombats * 0x9e37) >>> 0);
@@ -235,41 +239,54 @@ export function setupCombatUi(deps: CombatUiDeps): CombatUi {
       },
     });
 
-    // Boutons des sorts de l'Origine du joueur (accent par élément via CSS).
-    boutons.textContent = "";
-    boutonsSorts = [];
-    for (const sort of sortsDeJoueur(player.avatar!.origineId, player.avatar!.voieId)) {
-      const b = document.createElement("button");
-      b.className = "combat-btn";
-      b.dataset.element = sort.element;
-      b.textContent = `${sort.nom} (${sort.coutPA} PA)`;
-      brancherTooltip(b, () => infoBulleSort(sort));
-      b.addEventListener("click", () => agir(() => session!.lancerSort(sort)));
-      boutons.appendChild(b);
-      boutonsSorts.push({ b, sort });
-    }
-
-    // Frappe + fin du tour.
-    bFrappe = document.createElement("button");
-    bFrappe.className = "combat-btn";
-    bFrappe.dataset.element = "neutre";
-    bFrappe.textContent = `${FRAPPE.nom} (${FRAPPE.coutPA} PA)`;
-    brancherTooltip(bFrappe, () => "Attaque basique neutre, portée 0-1 case.");
-    bFrappe.addEventListener("click", () => agir(() => session!.frappe()));
-    bFin = document.createElement("button");
-    bFin.className = "combat-btn combat-btn-fin";
-    bFin.textContent = "Fin du tour";
-    bFin.addEventListener("click", () => agir(() => session!.finDuTour()));
-    boutons.append(bFrappe, bFin);
-
     panel.classList.add("visible");
+    refresh();
+  }
+
+  /** Bouton « Prêt » de la bottom bar : lance réellement le combat. */
+  function preter(): void {
+    if (!actif || commence || fin !== null || session === null) return;
+    commence = true;
+    phase.textContent = "⚔️ À vous de jouer";
     for (const l of session.demarrer()) logLigne(l);
     refresh();
+  }
+
+  function lancerSortParIndex(index: number): void {
+    if (!commence || fin !== null || session === null) return;
+    const sort = sortsCourants[index];
+    if (sort === undefined) return;
+    agir(() => session!.lancerSort(sort));
   }
 
   return {
     isActive: () => actif,
     start,
+    aCommence: () => commence,
+    estFinie: () => fin !== null,
+    getLignes: () => lignesLog,
+    peutLancerSort: (index: number) => {
+      if (!commence || fin !== null || session === null) return false;
+      const sort = sortsCourants[index];
+      return sort !== undefined && session.peutLancerSort(sort);
+    },
+    lancerSort: lancerSortParIndex,
+    peutFrapper: () => commence && fin === null && session !== null && session.peutFrapper(),
+    frapper: () => {
+      if (!commence || fin !== null || session === null) return;
+      agir(() => session!.frappe());
+    },
+    finDuTour: () => {
+      if (!commence || fin !== null || session === null) return;
+      agir(() => session!.finDuTour());
+    },
+    preter,
+    signature: () => {
+      if (!actif) return "0";
+      if (session === null) return `1:${totalLignes}`;
+      const e = session.etat();
+      return `2:${commence ? 1 : 0}${fin !== null ? 1 : 0}:${totalLignes}:${e.paJoueur}:${e.pvJoueur}:${e.pvEnnemi}:${session.distanceCible()}`;
+    },
   };
 }
 
