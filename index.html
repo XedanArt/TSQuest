@@ -227,11 +227,12 @@
         flex: 1 1 auto;
         min-height: 0;
         display: grid;
-        /* Nombre de colonnes ADAPTATIF : le navigateur place autant de
-           cases de --sac-case que la largeur le permet (4 sur un écran
-           large, moins si le volet rétrécit) — jamais de débordement /
-           superposition. Le scroll vertical n'apparaît que si nécessaire. */
-        grid-template-columns: repeat(auto-fill, var(--sac-case));
+        /* Exactement 4 colonnes de cases par catégorie, en LARGEUR
+           FLEXIBLE (1fr) : les pistes remplissent toute la largeur de la
+           colonne (pas d'espace vide à droite) et les cases s'adaptent à
+           leur piste (règle .sac-colonne-grille > *), donc jamais de
+           chevauchement quel que soit le dimensionnement. */
+        grid-template-columns: repeat(4, 1fr);
         grid-auto-rows: var(--sac-case);
         gap: 6px; /* resserré pour 4 cases de 40px par colonne catégorie */
         /* Pas de barre de scroll : le nombre de cases par colonne est
