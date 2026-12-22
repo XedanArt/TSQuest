@@ -16,6 +16,7 @@ import { wasPressed } from "../input/keyboard";
 import type { System } from "../game/world";
 import type { QuestLog, QuestDef, QuestEntry, QuestEtat } from "../game/quests";
 import { rendreDeplacable } from "../ui/draggable";
+import { passerAuDevant, retirerDeLaPile, estAuDevant } from "../ui/empilement_panneaux";
 
 export interface JournalApi {
   /** Le journal est-il ouvert ? */
@@ -85,10 +86,9 @@ export function setupJournal(container: HTMLElement, questLog: QuestLog): { api:
   panel.append(header, contenu);
   container.appendChild(panel);
   rendreDeplacable(panel, "journal");
-  container.addEventListener("click", (e) => {
-    // Clic hors du panneau (sur le voile) : fermeture.
-    if (e.target === container) api.close();
-  });
+  // Clic dans le panneau : le passer au premier plan (plusieurs panneaux
+  // peuvent rester ouverts en même temps — voir empilement_panneaux.ts).
+  container.addEventListener("pointerdown", () => passerAuDevant(container));
 
   const btnOnglets: Record<Onglet, HTMLButtonElement> = {
     quetes: document.createElement("button"),
@@ -228,10 +228,12 @@ export function setupJournal(container: HTMLElement, questLog: QuestLog): { api:
     isOpen: () => ouvert,
     open(): void {
       ouvert = true;
+      passerAuDevant(container);
       render();
     },
     close(): void {
       ouvert = false;
+      retirerDeLaPile(container);
       render();
     },
     toggle(): void {
@@ -242,8 +244,10 @@ export function setupJournal(container: HTMLElement, questLog: QuestLog): { api:
 
   const system: System = () => {
     if (!ouvert) return;
+    // Échap ne ferme que le panneau le plus au premier plan : avec plusieurs
+    // panneaux ouverts, Échap les ferme un par un (du dessus vers le bas).
     if (wasPressed("Escape")) {
-      api.close();
+      if (estAuDevant(container)) api.close();
       return;
     }
     // Re-rend si l'état a changé (quêtes progressées pendant qu'il est ouvert).

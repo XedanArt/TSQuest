@@ -35,10 +35,27 @@ rendreDeplacable(panel, "cle-unique-du-panneau");
 
 La clé doit être **stable** (même chaîne pour le même type de panneau) et **différente** d'un type à l'autre : c'est elle qui mémorise la position entre les ouvertures.
 
+## Ouverture simultanée de plusieurs panneaux
+
+Les cinq panneaux peuvent rester ouverts **en même temps** (style Dofus) : le clic à l'extérieur ne ferme plus rien et le jeu reste utilisable (bottom bar, clics sur le décor) quel que soit le panneau ouvert.
+
+Un second module générique fait la superposition : `src/ui/empilement_panneaux.ts`, qui exporte
+
+```ts
+passerAuDevant(conteneur: HTMLElement): void  // ajoute/déplace en tête de pile + réattribue les z-index
+retirerDeLaPile(conteneur: HTMLElement): void // panneau fermé → retiré de la pile
+estAuDevant(conteneur: HTMLElement): boolean  // le conteneur est-il le plus au premier plan ?
+```
+
+- **Z-index** : les conteneurs ont une base CSS de 12 ; le module les réattribue en 13, 14, … selon la position dans la pile (toujours sous les toasts, z-index 40).
+- **Conteneurs transparents** : les conteneurs (`#journal`, `#fiche`, `#fiche-perso`, `#spellbook`, `#options`) sont en `pointer-events: none` ; seul le panneau interne (`.fiche-panel` / `.journal-panel`, `pointer-events: auto`) capte la souris.
+- **Câblage par système** : chaque système appelle `passerAuDevant(container)` sur `pointerdown` dans le panneau et dans `api.open()`, `retirerDeLaPile(container)` dans `api.close()`, et ne traite Échap que si `estAuDevant(container)`.
+
 ## Invariants
 
 - La taille des panneaux est **fixe** (châssis modal `--panneau-largeur` / `--panneau-hauteur`) : le drag ne la modifie jamais.
-- Le clic hors panneau (sur le voile) ferme toujours le panneau : le drag intercepte uniquement le `pointerdown` sur la poignée, jamais sur le voile.
+- Le clic à l'extérieur d'un panneau **ne ferme plus rien** : les conteneurs sont transparents et traversent le pointeur (`pointer-events: none`), si bien que le jeu et la bottom bar restent utilisables panneau ouvert (style Dofus). La superposition se gère par une pile de z-index : `src/ui/empilement_panneaux.ts` (voir ci-dessous).
+- **Échap** ne ferme que le panneau le plus au premier plan de la pile ; appuyer plusieurs fois le ferme un par un (du dessus vers le bas).
 - Clic gauche uniquement ; `pointercancel` gère l'interruption (alt-tab, etc.).
 
 ## Vérification

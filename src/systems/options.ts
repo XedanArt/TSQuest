@@ -11,6 +11,7 @@
 import { wasPressed } from "../input/keyboard";
 import type { System } from "../game/world";
 import { rendreDeplacable } from "../ui/draggable";
+import { passerAuDevant, retirerDeLaPile, estAuDevant } from "../ui/empilement_panneaux";
 
 export interface OptionsApi {
   /** Le panneau Options est-il ouvert ? */
@@ -62,10 +63,9 @@ export function setupOptions(container: HTMLElement): { api: OptionsApi; system:
     panel.append(header, contenu);
     container.appendChild(panel);
     rendreDeplacable(panel, "options");
-    container.addEventListener("click", (e) => {
-      // Clic hors du panneau (sur le voile) : fermeture.
-      if (e.target === container) api.close();
-    });
+    // Clic dans le panneau : le passer au premier plan (plusieurs panneaux
+    // peuvent rester ouverts en même temps — voir empilement_panneaux.ts).
+    container.addEventListener("pointerdown", () => passerAuDevant(container));
   }
 
   const api: OptionsApi = {
@@ -73,10 +73,12 @@ export function setupOptions(container: HTMLElement): { api: OptionsApi; system:
     open(): void {
       ouvert = true;
       monter();
+      passerAuDevant(container);
       container.style.display = "flex";
     },
     close(): void {
       ouvert = false;
+      retirerDeLaPile(container);
       container.style.display = "none";
     },
     toggle(): void {
@@ -87,7 +89,9 @@ export function setupOptions(container: HTMLElement): { api: OptionsApi; system:
 
   const system: System = () => {
     if (!ouvert) return;
-    if (wasPressed("Escape")) api.close();
+    // Échap ne ferme que le panneau le plus au premier plan : avec plusieurs
+    // panneaux ouverts, Échap les ferme un par un (du dessus vers le bas).
+    if (wasPressed("Escape") && estAuDevant(container)) api.close();
   };
 
   return { api, system };

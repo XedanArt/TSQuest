@@ -29,6 +29,7 @@ import type { AvatarState } from "../game/stats";
 import { getOrigine, nomDeVoie } from "../game/origines";
 import { sortsDeJoueur } from "../game/spells";
 import { rendreDeplacable } from "../ui/draggable";
+import { passerAuDevant, retirerDeLaPile, estAuDevant } from "../ui/empilement_panneaux";
 import { xpNeededForLevel } from "../game/progression";
 import { brancherTooltip } from "./tooltip";
 import { tooltipBonusItem, LIBELLE_STAT } from "./character_sheet";
@@ -122,10 +123,9 @@ export function setupFichePersonnage(
   panel.append(header, contenu);
   container.appendChild(panel);
   rendreDeplacable(panel, "personnage");
-  container.addEventListener("click", (e) => {
-    // Clic hors du panneau (sur le voile) : fermeture.
-    if (e.target === container) api.close();
-  });
+  // Clic dans le panneau : le passer au premier plan (plusieurs panneaux
+  // peuvent rester ouverts en même temps — voir empilement_panneaux.ts).
+  container.addEventListener("pointerdown", () => passerAuDevant(container));
 
   /** Rend le panneau (deux volets). */
   function render(): void {
@@ -284,10 +284,12 @@ export function setupFichePersonnage(
     isOpen: () => ouvert,
     open(): void {
       ouvert = true;
+      passerAuDevant(container);
       render();
     },
     close(): void {
       ouvert = false;
+      retirerDeLaPile(container);
       render();
     },
     toggle(): void {
@@ -298,8 +300,10 @@ export function setupFichePersonnage(
 
   const system: System = () => {
     if (!ouvert) return;
+    // Échap ne ferme que le panneau le plus au premier plan : avec plusieurs
+    // panneaux ouverts, Échap les ferme un par un (du dessus vers le bas).
     if (wasPressed("Escape")) {
-      api.close();
+      if (estAuDevant(container)) api.close();
       return;
     }
     // Re-rend si quelque chose de pertinent a changé (combat, butin, etc.).

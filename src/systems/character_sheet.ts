@@ -33,6 +33,7 @@ import { equiper, retirer, bonusTotaux, poidsTotal, SLOTS, SLOT_META, type SlotI
 import type { AvatarState } from "../game/stats";
 import { brancherTooltip, cacherTooltip } from "./tooltip";
 import { rendreDeplacable } from "../ui/draggable";
+import { passerAuDevant, retirerDeLaPile, estAuDevant } from "../ui/empilement_panneaux";
 import type { System } from "../game/world";
 
 export interface CharacterSheetApi {
@@ -114,10 +115,9 @@ export function setupCharacterSheet(
   panel.append(header, contenu);
   container.appendChild(panel);
   rendreDeplacable(panel, "sac");
-  container.addEventListener("click", (e) => {
-    // Clic hors du panneau (sur le voile) : fermeture.
-    if (e.target === container) api.close();
-  });
+  // Clic dans le panneau : le passer au premier plan (plusieurs panneaux
+  // peuvent rester ouverts en même temps — voir empilement_panneaux.ts).
+  container.addEventListener("pointerdown", () => passerAuDevant(container));
 
   /** Rend l'inventaire (deux volets). */
   function render(): void {
@@ -391,10 +391,12 @@ export function setupCharacterSheet(
     isOpen: () => ouvert,
     open(): void {
       ouvert = true;
+      passerAuDevant(container);
       render();
     },
     close(): void {
       ouvert = false;
+      retirerDeLaPile(container);
       render();
     },
     toggle(): void {
@@ -405,8 +407,10 @@ export function setupCharacterSheet(
 
   const system: System = () => {
     if (!ouvert) return;
+    // Échap ne ferme que le panneau le plus au premier plan : avec plusieurs
+    // panneaux ouverts, Échap les ferme un par un (du dessus vers le bas).
     if (wasPressed("Escape")) {
-      api.close();
+      if (estAuDevant(container)) api.close();
       return;
     }
     // Re-rend si l'équipement/inventaire a changé (ex. butin de combat).

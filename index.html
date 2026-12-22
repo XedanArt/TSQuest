@@ -476,9 +476,14 @@
         border-color: #ffd479;
         background: rgba(44, 54, 96, 0.95);
       }
-      /* ── Voiles des panneaux modaux (Personnage, Inventaire, Journal,
+      /* ── Conteneurs des panneaux modaux (Personnage, Inventaire, Journal,
          Sorts, Options) : mêmes règles d'affichage pour les cinq conteneurs.
-         Chaque panneau interne est construit par src/systems/*.ts. ── */
+         Chaque panneau interne est construit par src/systems/*.ts.
+         Le conteneur lui-même est transparent et traverse le pointeur : le
+         jeu et la bottom bar restent utilisables quand des panneaux sont
+         ouverts (style Dofus, plus d'empilement de voiles assombrissants).
+         L'empilement / la superposition se gère par z-index via
+         src/ui/empilement_panneaux.ts. ── */
       #journal,
       #fiche,
       #fiche-perso,
@@ -489,12 +494,14 @@
         display: none;
         align-items: center;
         justify-content: center;
-        background: rgba(8, 10, 24, 0.8);
+        background: transparent;
+        pointer-events: none;
         z-index: 12;
         color: #e8e8f0;
         font: 13px/1.5 "Consolas", "Menlo", monospace;
       }
       .journal-panel {
+        pointer-events: auto;
         width: var(--panneau-largeur);
         height: var(--panneau-hauteur);
         display: flex;
@@ -876,6 +883,7 @@
          volets construit par src/systems/character_sheet.ts dans le div
          #fiche du body (voile : règle partagée ci-dessus). ── */
       .fiche-panel {
+        pointer-events: auto;
         width: var(--panneau-largeur);
         height: var(--panneau-hauteur);
         display: flex;

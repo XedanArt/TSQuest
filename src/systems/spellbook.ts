@@ -27,6 +27,7 @@ import type { PlayerEntity, System } from "../game/world";
 import { brancherTooltip } from "./tooltip";
 import { infoBulleSort, ICON_PAR_ELEMENT } from "./bottom_bar";
 import { rendreDeplacable } from "../ui/draggable";
+import { passerAuDevant, retirerDeLaPile, estAuDevant } from "../ui/empilement_panneaux";
 
 /** Nombre total de cases du grimoire : 4 par ligne, hauteur libre. */
 const NB_CASES = 30;
@@ -91,10 +92,9 @@ export function setupSpellbook(player: PlayerEntity, container: HTMLElement): { 
   panel.append(header, deuxColonnes);
   container.appendChild(panel);
   rendreDeplacable(panel, "sorts");
-  container.addEventListener("click", (e) => {
-    // Clic hors du panneau (sur le voile) : fermeture.
-    if (e.target === container) api.close();
-  });
+  // Clic dans le panneau : le passer au premier plan (plusieurs panneaux
+  // peuvent rester ouverts en même temps — voir empilement_panneaux.ts).
+  container.addEventListener("pointerdown", () => passerAuDevant(container));
 
   /**
    * Colonne droite : descriptif complet du sort sélectionné.
@@ -191,11 +191,13 @@ export function setupSpellbook(player: PlayerEntity, container: HTMLElement): { 
     isOpen: () => ouvert,
     open(): void {
       ouvert = true;
+      passerAuDevant(container);
       render();
     },
     close(): void {
       ouvert = false;
       selectionId = null;
+      retirerDeLaPile(container);
       render();
     },
     toggle(): void {
@@ -206,8 +208,10 @@ export function setupSpellbook(player: PlayerEntity, container: HTMLElement): { 
 
   const system: System = () => {
     if (!ouvert) return;
+    // Échap ne ferme que le panneau le plus au premier plan : avec plusieurs
+    // panneaux ouverts, Échap les ferme un par un (du dessus vers le bas).
     if (wasPressed("Escape")) {
-      api.close();
+      if (estAuDevant(container)) api.close();
       return;
     }
     // Re-rend si l'Origine ou la Voie a changé (ex. nouvelle partie).
