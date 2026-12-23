@@ -17,6 +17,8 @@ import { createNpcs, placeNpcs } from "./game/npcs";
 import { createOccupancy } from "./game/occupancy";
 import { mulberry32 } from "./game/rng";
 import { createFoeSpawns, type FoeEntity } from "./game/enemies";
+import { genererDecors, masqueDecorsBloquants } from "./game/decor";
+import { ajouterDecors } from "./render/decor";
 import { createQuestLog, trouverQuete } from "./game/quests";
 import type { Entity } from "./game/types";
 import { clearSave, loadGame, saveGame } from "./game/save";
@@ -179,6 +181,13 @@ async function main(): Promise<void> {
     }
   };
 
+  // ── Décor des zones : placement déterministe. Les décorations bloquantes
+  // écrivent dans map.walkable (connectivité garantie par genererDecors).
+  // À faire AVANT l'instantané de praticabilité ci-dessous ; les cases des PNJ
+  // sont protégées via la liste `eviter`.
+  const decorsPlaine = genererDecors(seed, ZONES[0], map, npcs.map((n) => ({ x: n.x, z: n.z })));
+  const decorsCaverne = genererDecors(seed, ZONES[1], mapCaverne);
+
   // ── Multi-zones : état de zone + bascule logique ──────────────────────
   // Instantanés de praticabilité (pris APRÈS placeNpcs : les cases des PNJ
   // viennent d'être rendues praticables) et une occupation par zone (les PNJ
@@ -248,8 +257,14 @@ async function main(): Promise<void> {
   // Sols statiques de chaque zone (teintes propres à chaque zone). Construits
   // une fois pour toutes : l'échange logique de praticabilité n'affecte pas
   // les graphismes déjà dessinés.
-  scenePlaine.addChild(buildGround(map, ZONES[0].couleurSolA, ZONES[0].couleurSolB));
-  sceneCaverne.addChild(buildGround(mapCaverne, ZONES[1].couleurSolA, ZONES[1].couleurSolB));
+  // Le masque « occulte » empêche le rocher générique de se dessiner sous
+  // une décoration bloquante (la vue de décor la recouvre).
+  scenePlaine.addChild(buildGround(map, ZONES[0].couleurSolA, ZONES[0].couleurSolB, masqueDecorsBloquants(map, decorsPlaine)));
+  sceneCaverne.addChild(buildGround(mapCaverne, ZONES[1].couleurSolA, ZONES[1].couleurSolB, masqueDecorsBloquants(mapCaverne, decorsCaverne)));
+
+  // Décorations statiques (triées en profondeur comme les entités).
+  ajouterDecors(scenePlaine, decorsPlaine);
+  ajouterDecors(sceneCaverne, decorsCaverne);
 
   // Portails (« trous » de caverne) des zones qui en ont un : ellipse sombre
   // + anneau violet, même zIndex que le sol (-1), insérés après lui.

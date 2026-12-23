@@ -47,7 +47,12 @@ export function screenToGrid(px: number, py: number): { x: number; z: number } {
  * Statique : construit une seule fois, jamais mis à jour.
  * Les couleurs du sol sont paramétrables (chaque zone a ses teintes).
  */
-export function buildGround(map: TileMap, couleurSolA: number = GROUND_A, couleurSolB: number = GROUND_B): Container {
+export function buildGround(
+  map: TileMap,
+  couleurSolA: number = GROUND_A,
+  couleurSolB: number = GROUND_B,
+  occulte?: Uint8Array,
+): Container {
   const root = new Container();
 
   // Deux passes (couleur A / couleur B) pour regrouper les fills.
@@ -66,7 +71,9 @@ export function buildGround(map: TileMap, couleurSolA: number = GROUND_A, couleu
       pass.lineTo(sx - TILE_WIDTH / 2, sy);
       pass.closePath();
 
-      if (map.walkable[z * map.width + x] === 0) {
+      // Rocher générique sur les cases bloquées, SAUF si une décoration
+      // bloquante y est posée (`occulte`) : la vue de décor la recouvre.
+      if (map.walkable[z * map.width + x] === 0 && (occulte === undefined || occulte[z * map.width + x] === 0)) {
         // Rocher : losange surélevé + petite arête claire.
         rocks.moveTo(sx, sy - TILE_HEIGHT / 2 - 8);
         rocks.lineTo(sx + TILE_WIDTH / 2 - 14, sy - 8);
