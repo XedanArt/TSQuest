@@ -327,7 +327,9 @@ export function setupCombatUi(deps: CombatUiDeps): CombatUi {
     commence = false;
     fin = null;
     finDeclaree = false;
-    place = null;
+    // Place pré-sélectionnée (1ʳᵉ) : le bouton « Prêt » est immédiatement
+    // actionnable ; le joueur peut encore changer en cliquant l'autre slot.
+    place = 0;
     selection = null;
     foeCourant = foe;
     distance.hidden = false;
@@ -335,7 +337,7 @@ export function setupCombatUi(deps: CombatUiDeps): CombatUi {
     totalLignes = 0;
     portraitEnnemi.textContent = foe.foe.def.emoji;
     portraitJoueur.textContent = PORTRAIT_PAR_ORIGINE[player.avatar!.origineId] ?? "👤";
-    phase.textContent = "⚔️ Placez-vous sur la carte, choisissez votre place d'initiative, puis « Prêt »";
+    phase.textContent = "⚔️ Place : 1ʳᵉ (par défaut) — « Prêt » pour lancer ; cliquez l'autre emplacement pour changer";
     bContinuer.hidden = true;
     sortsCourants = sortsDeJoueur(player.avatar!.origineId, player.avatar!.voieId);
 
