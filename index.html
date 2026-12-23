@@ -718,18 +718,20 @@
         border-top: 1px solid rgba(255, 255, 255, 0.1);
         padding-top: 6px;
       }
-      /* Panneau de combat (P2) : une section de la bottom bar, piloté par
-         combat_ui.ts. display:none par défaut ; la classe .visible l'affiche
-         pendant un combat. L'ordre visuel dans la barre est fixé par le bloc
-         « ordre des sections » (voir #bottom-bar plus bas). */
+      /* Panneau de combat (P2) : le « bloc esthétique central » ⚔️ de la
+         bottom bar, piloté par combat_ui.ts. display:none par défaut ; la
+         classe .visible l'affiche pendant un combat. Thème sombre liseré
+         doré (style Dofus/BG3). L'ordre visuel dans la barre est fixé par
+         le bloc « ordre des sections » (voir #bottom-bar plus bas). */
       #combat {
         display: none;
         align-items: center;
-        gap: 8px;
+        gap: 10px;
         color: #e8e8f0;
         font: 12px/1.4 "Consolas", "Menlo", monospace;
-        background: rgba(20, 24, 48, 0.6);
-        border: 1px solid rgba(255, 255, 255, 0.14);
+        background: linear-gradient(180deg, rgba(28, 22, 46, 0.92), rgba(14, 12, 28, 0.92));
+        border: 1px solid rgba(255, 212, 121, 0.35);
+        box-shadow: 0 0 10px rgba(255, 212, 121, 0.1), inset 0 0 14px rgba(0, 0, 0, 0.45);
         border-radius: 8px;
         padding: 4px 8px;
         box-sizing: border-box;
@@ -738,11 +740,58 @@
       #combat.visible {
         display: flex;
       }
-      /* En-tête : carte ennemie | phase centrale | carte joueur. */
-      #combat .combat-header {
+      /* ── Bloc central d'initiative : deux emplacements (ligne 1) +
+         phase/distance/continuer (ligne 2). ── */
+      #combat .combat-initiative {
         display: flex;
         align-items: center;
         gap: 6px;
+        flex: 0 0 auto;
+      }
+      /* Emplacement d'initiative : cadre pointillé doré pendant la phase
+         préparée ; surligné plein quand la place est choisie. */
+      #combat .combat-slot {
+        width: calc(var(--bb-case) * 2 + 8px);
+        height: calc(var(--bb-case) * 2 + 8px);
+        display: flex;
+        align-items: center;
+        justify-content: center;
+        background: rgba(255, 255, 255, 0.05);
+        border: 1px dashed rgba(255, 212, 121, 0.35);
+        border-radius: 8px;
+        box-sizing: border-box;
+      }
+      #combat .combat-slot.slot-cliquable {
+        cursor: pointer;
+      }
+      #combat .combat-slot.slot-cliquable:hover {
+        border-color: #ffd479;
+        background: rgba(255, 212, 121, 0.08);
+      }
+      #combat .combat-slot.slot-choisi {
+        border-style: solid;
+        border-color: #ffd479;
+        box-shadow: inset 0 0 8px rgba(255, 212, 121, 0.3);
+      }
+      #combat .combat-slot-placeholder {
+        color: #9aa0bd;
+        font-size: 11px;
+        text-align: center;
+      }
+      /* Ornement central entre les deux emplacements. */
+      #combat .combat-vs {
+        font-size: 18px;
+        line-height: 1;
+        padding: 0 2px;
+        user-select: none;
+        filter: drop-shadow(0 0 4px rgba(255, 212, 121, 0.45));
+      }
+      /* Ligne 2 : phase / distance / bouton Continuer. */
+      #combat .combat-ligne2 {
+        display: flex;
+        flex-direction: column;
+        align-items: center;
+        gap: 2px;
         flex: 0 0 auto;
       }
       #combat .combat-card {
@@ -765,6 +814,15 @@
         background: rgba(255, 255, 255, 0.06);
         border: 1px solid rgba(255, 255, 255, 0.18);
         border-radius: 6px;
+      }
+      /* Carte ennemie = CIBLE du flow sorts : cliquable une fois le sort
+         sélectionné (le clic lance le sort sur elle). */
+      #combat .combat-card-cible {
+        cursor: pointer;
+      }
+      #combat .combat-card-cible .combat-card-portrait {
+        border-color: rgba(255, 212, 121, 0.7);
+        box-shadow: 0 0 6px rgba(255, 122, 90, 0.45);
       }
       #combat .combat-phase {
         flex: 0 0 auto;
@@ -1506,6 +1564,13 @@
       .bb-sort:disabled {
         opacity: 0.4;
         cursor: not-allowed;
+      }
+      /* Sort SÉLECTIONNÉ (flow cible 2 temps) : lueur dorée. */
+      .bb-sort.sort-selectionne:not(:disabled) {
+        outline: 1px solid #ffd479;
+        outline-offset: -1px;
+        background: rgba(255, 212, 121, 0.14);
+        box-shadow: 0 0 8px rgba(255, 212, 121, 0.45);
       }
       /* ── Section combat de la bottom bar : affichée uniquement pendant un
          combat (classe .cache sinon). Boutons d'action + mini-log scrollable,

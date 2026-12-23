@@ -6,10 +6,13 @@ assumées de la tranche.
 
 ## Le principe en une phrase
 
-Cliquer sur un ennemi **adjacent** prépare un duel 1v1 : le combat ne démarre
-qu'au clic sur « Prêt » (dans la bottom bar). Ensuite le joueur dépense ses
-PA (sorts d'Origine + Frappe) tant que son tour dure, puis l'ennemi joue (pas
-glouton + attaque), et ainsi de suite jusqu'à la mort de l'un des deux.
+Cliquer sur un ennemi **adjacent** prépare un duel 1v1 : pendant la phase
+« préparée », le joueur choisit sa **place d'initiative** (1ʳᵉ ou 2ⁿᵈ place,
+style Dofus) dans le bloc central ⚔️ de la bottom bar, et le combat ne
+démarre qu'au clic sur « Prêt ». Ensuite le joueur dépense ses PA
+(sort sélectionné dans la barre de sorts → clic sur la carte ennemie pour
+cibler, + Frappe) tant que son tour dure, puis l'ennemi joue (pas glouton +
+attaque), et ainsi de suite jusqu'à la mort de l'un des deux.
 
 ## Les trois fichiers
 
@@ -30,15 +33,17 @@ clic sur ennemi adjacent (interaction.ts)
         │
         ▼
 combat_ui.start(foe)          ← phase « préparée », actif = true
-        │                        (sorts/Frappe/Fin du tour grisés)
+        │                        (slots cliquables : choisir 1ʳᵉ/2ⁿᵈ place)
         ▼
-bouton « Prêt » (bottom bar)  ← session.demarrer() : initiative 50/50
+bouton « Prêt » (bottom bar)  ← activé seulement après un choix de place
+        │                        session.demarrer(joueurEnPremier)
         │
         ▼
 main.ts : blocked() → true    ← movement.ts gèle tout mouvement
         │
   ┌─────┴────────────── tour du joueur ─────────────┐
-  │  boutons sorts (désactivés si PA/portée OK pas) │
+  │  sort cliqué (barre de sorts) → sélection       │
+  │  clic carte ennemie → lance le sort sélectionné │
   │  Frappe (1 PA, portée 0-1, neutre)             │
   │  Fin du tour → phase ennemie → PA restaurés     │
   └─────┬────────────────────────────────────────────┘
@@ -58,8 +63,8 @@ bouton « Continuer » → panneau fermé, actif = false, blocked() → false
 ```ts
 startCombat(opts: CombatOptions): CombatSession
 // opts : player, foe, isFree, rng, onEnd
-// session : isActive(), demarrer(), peutLancerSort(), peutFrapper(),
-//           lancerSort(), frappe(), finDuTour(), etat()
+// session : isActive(), demarrer(joueurEnPremier), peutLancerSort(),
+//           peutFrapper(), lancerSort(), frappe(), finDuTour(), etat()
 ```
 
 Chaque action retourne un `string[]` de **lignes de log** : le moteur ne sait
@@ -71,8 +76,10 @@ pas afficher, c'est l'UI qui fait `logLigne(...)` pour chaque ligne.
 - **PA du joueur** : chaque sort/Frappe coûte `coutPA` PA ; « Fin du tour »
   restaure `pa = paMax`. Le joueur ne peut donc jamais dépenser ses PA en
   exploration (ils sont restaurés à la fin de chaque tour ET à `terminer()`).
-- **Initiative 50/50** tirée avec la rng seedée (ADR-006) ; si l'ennemi
-  gagne, sa phase se joue avant que le joueur ne puisse agir.
+- **Initiative déterministe (style Dofus)** : le joueur choisit sa place
+  (1ʳᵉ ou 2ⁿᵈ) pendant la phase préparée ; `demarrer(joueurEnPremier)`
+  ordonne les tours en conséquence. La rng seedée ne sert plus qu'aux
+  critiques.
 - **Dégâts** : `computeSpellDamage` (stats.ts) avec la résistance de l'élément
   de l'ennemi (ou du joueur pour son attaque) ; critique `rng()*100 <
   critChance(agilite)` → dégâts ×2.
@@ -120,11 +127,21 @@ le spawn, l'IA et le panneau suivent les données.
   pas par Pixi). **Depuis le 23.12.2026 : une section DANS la bottom bar**
   (entre la barre de sorts et les boutons système ; ordre garanti par des
   règles CSS `order`, le panneau étant le premier enfant du HTML).
-- En-tête flex : carte ennemie (**emoji portrait seul**, infobulle = nom) |
-  phase centrale (« ⚔️ Votre tour », puis « 🏆 Victoire ! » /
-  « 💀 Défaite… ») | carte joueur (**portrait du joueur**, infobulle « Vous »)
-  + **pips de PA** : losanges CSS `rotate(45deg)`, remplis = disponibles.
-  Les noms ne sont plus affichés sur les cartes (choix Dofus/BG3 : image seule).
+- **Panneau restructuré en deux lignes (23.12.2026)** : `ligneInit`
+  (bloc esthétique central ⚔️ : deux emplacements d'initiative `.combat-slot`
+  séparés par un ornement) puis `ligne2` (phase | distance | « Continuer »).
+- **Emplacements d'initiative** : pendant la phase préparée, ce sont des
+  placeholders cliquables (« 1ʳᵉ place » / « 2ᵉ place », classe
+  `.slot-cliquable`) ; une fois le combat commencé, les **cards** de
+  combattants y sont logées selon l'ordre d'initiative. Les noms ne sont pas
+  affichés (choix Dofus/BG3 : image seule ; infobulle au survol).
+- **Flow « cible » 2 temps** : clic sur un sort de la barre de sorts →
+  sélection (lueur dorée `.sort-selectionne`) → clic sur la carte ennemie
+  (`.combat-card-cible`) → le sort est lancé sur elle, puis la sélection est
+  retirée. Sans sort sélectionné, le clic ennemi affiche un rappel dans le log.
+- Cartes de combattants : **emoji portrait seul**, barre de PV fine (5px),
+  pips de PA (losanges CSS `rotate(45deg)`, remplis = disponibles) sur la
+  carte du joueur.
 - Boutons de sorts accentués par élément (`data-element` → bordure gauche
   colorée : feu/air/eau/terre/neutre) ; tooltip natif via `title` :
   effet, coût PA, portée, zone, Voie.
@@ -138,9 +155,11 @@ le spawn, l'IA et le panneau suivent les données.
   chaque combat est reproductible et indépendant du RNG de la map.
 - La bottom bar **reste visible** pendant le combat : sa section `.bb-combat`
   (boutons Prêt / Frappe / Fin du tour + mini-log scrollable) prend le relais
-  des actions, et les cases de sorts de la barre deviennent cliquables
-  (`peutLancerSort`/`lancerSort`). Le panneau `#combat` est réduit à un état
-  informatif (cartes PV, phase, pips PA, distance, « Continuer »).
+  des actions ; le bouton « Prêt » est grisé tant qu'aucune place d'initiative
+  n'a été choisie (`peutPreter`). Les cases de sorts de la barre restent
+  cliquables : elles sélectionnent un sort (flow « cible », voir ci-dessus).
+  Le panneau `#combat` montre cartes PV, phase, pips PA, distance,
+  « Continuer ».
 - `isActive()` est consommé par `main.ts` pour geler le mouvement
   (`setupMovement(player, isFree, blocked)`).
 

@@ -10,7 +10,9 @@
  *  3. **Barre de sorts** : grille FIXE de 3 rangées × 10 colonnes ; les
  *     sorts connus remplissent les cases de gauche à droite, le reste est
  *     composé de cases vides (jamais de « vide » → taille toujours stable).
- *     En combat, ces cases deviennent les sorts du combat (clic → lancer).
+ *     En combat, ces cases deviennent les sorts du combat (clic → le
+ *     SÉLECTIONNE, puis clic sur la carte ennemie du panneau `#combat`
+ *     → lancement sur la cible).
  *  4. **Section combat** (affichée UNIQUEMENT pendant un combat) : boutons
  *     ✅ Prêt / 🗡️ Frappe / ⏭️ Fin du tour + mini-log scrollable des tours.
  *  5. **Boutons système** (grille 4×2) : 5 boutons réels (🧙 Personnage,
@@ -30,8 +32,9 @@
  *
  * La barre N'EST PLUS masquée pendant un combat : la section `.bb-combat`
  * (boutons Prêt/Frappe/Fin du tour + mini-log) prend le relais et les
- * cases de sorts deviennent cliquables. Le panneau `#combat` reste un
- * réduit informatif (cartes PV, phase, pips PA).
+ * cases de sorts cliquables. Le panneau `#combat` devient le bloc
+ * esthétique central d'initiative (cards PV dans l'ordre d'initiative,
+ * phase, pips PA) ; sa phase « préparée » accueille le choix de place.
  */
 import { sortsDeJoueur } from "../game/spells";
 import { getItem } from "../game/items";
@@ -280,7 +283,9 @@ export function setupBottomBar(
       btn.dataset.element = s.element;
       btn.textContent = ICON_PAR_ELEMENT[s.element] ?? "✨";
       brancherTooltip(btn, () => infoBulleSort(s));
-      if (combat !== undefined) btn.addEventListener("click", () => combat.lancerSort(i));
+      // Flow 2 temps : le clic SÉLECTIONNE le sort (surlignage), puis le
+      // clic sur la carte ennemie (panneau `#combat`) le lance sur la cible.
+      if (combat !== undefined) btn.addEventListener("click", () => combat.selectionnerSort(i));
       boutonsSorts.push(btn);
       sortsZone.appendChild(btn);
     }
@@ -353,7 +358,10 @@ export function setupBottomBar(
       // Hors combat : tout est remis à zéro (cases de sorts actives, log vide).
       if (boutonsCombatVisibles) {
         boutonsCombatVisibles = false;
-        for (const b of boutonsSorts) b.disabled = false;
+        for (const b of boutonsSorts) {
+          b.disabled = false;
+          b.classList.remove("sort-selectionne");
+        }
         combatLog.textContent = "";
       }
       return;
@@ -364,11 +372,15 @@ export function setupBottomBar(
     bPret.style.display = commence || finie ? "none" : "";
     bFrappe.style.display = commence && !finie ? "" : "none";
     bFin.style.display = commence && !finie ? "" : "none";
-    bPret.disabled = commence || finie;
+    bPret.disabled = commence || finie || !combat.peutPreter();
     bFrappe.disabled = finie || !combat.peutFrapper();
     bFin.disabled = finie;
+    // Sorts : désactivés si impossible à lancer ; le sort sélectionné
+    // (flow cible) est surligné (classe `sort-selectionne`).
+    const selection = combat.sortSelectionne();
     for (let i = 0; i < boutonsSorts.length; i++) {
       boutonsSorts[i].disabled = finie || !combat.peutLancerSort(i);
+      boutonsSorts[i].classList.toggle("sort-selectionne", selection === i);
     }
     // Mini-log : reconstruit à chaque changement de clé (≤ 40 divs).
     combatLog.textContent = "";

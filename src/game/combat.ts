@@ -10,7 +10,8 @@
  * - portée en distance de MANHATTAN, sans ligne de vue en v1 ;
  * - les zones de sorts sont décoratives en 1v1 (cible unique) ;
  * - les sorts de soutien (puissance 0) sont journalisés sans coût de PA ;
- * - initiative 50/50 tirée avec la rng seedée (jamais Math.random()) ;
+ * - initiative déterministe : le joueur choisit sa place (1ʳᵉ/2ᵉ) pendant la
+ *   phase préparée, style Dofus — `demarrer(joueurEnPremier)` ;
  * - l'IA ennemie : pas glouton vers le joueur (Manhattan), puis attaque ;
  * - pas d'XP ni de persistance des morts (limite assumée de la tranche).
  */
@@ -43,8 +44,11 @@ const DIRS: readonly GridPos[] = [
 export interface CombatSession {
   /** Le combat est-il encore en cours ? */
   isActive(): boolean;
-  /** Démarre le combat : retourne les lignes de log initiales (initiative, éventuellement phase ennemie). */
-  demarrer(): string[];
+  /** Démarre le combat : retourne les lignes de log initiales (initiative,
+   *  éventuellement phase ennemie). `joueurEnPremier = true` → le joueur
+   *  ouvre le combat (place choisie pendant la phase préparée) ;
+   *  `false` → l'ennemi ouvre. */
+  demarrer(joueurEnPremier: boolean): string[];
   /** Le joueur peut-il lancer ce sort maintenant (PA + portée) ? */
   peutLancerSort(sort: Sort): boolean;
   /** Le joueur peut-il effectuer une Frappe maintenant ? */
@@ -206,10 +210,10 @@ export function startCombat(opts: CombatOptions): CombatSession {
   return {
     isActive: () => actif,
 
-    demarrer: (): string[] => {
+    demarrer: (joueurEnPremier: boolean): string[] => {
       const lignes: string[] = [`Combat : ${def.nom} (${foe.foe.pv} PV).`];
-      if (rng() < 0.5) {
-        lignes.push("Vous prenez l'initiative.");
+      if (joueurEnPremier) {
+        lignes.push("Vous prenez l'initiative. (place choisie avant le combat)");
       } else {
         lignes.push(`${def.nom} vous prend l'initiative.`);
         lignes.push(...phaseEnnemie());

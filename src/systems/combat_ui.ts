@@ -6,18 +6,23 @@
  * après chaque action pour rafraîchir barres, boutons et log.
  *
  * Flux : clic sur un ennemi adjacent (interaction.ts) → start(foe) →
- * le mouvement est bloqué (combat.isActive()) ; le combat est « préparé »
- * (sorts/Frappe/Fin du tour grisés) tant que le bouton « Prêt » de la
- * bottom bar n'a pas été cliqué → clic « Prêt » → session.demarrer()
- * (initiative aléatoire) → actions du joueur → fin → « Continuer » →
- * onEnd(result, foe) côté main.ts.
+ * le mouvement est bloqué (combat.isActive()) ; le combat est « préparé » :
+ * le panneau `#combat` affiche deux emplacements d'initiative (1ʳᵉ/2ᵉ place)
+ * où le joueur clique pour choisir sa place (style Dofus). Le bouton « Prêt »
+ * de la bottom bar ne s'active qu'après ce choix → clic « Prêt » →
+ * session.demarrer(joueurEnPremier) → cards des combattants placées dans les
+ * emplacements selon l'ordre d'initiative.
  *
- * L'UI d'actions est désormais dans la BOTTOM BAR (section `.bb-combat`,
- * construite par src/systems/bottom_bar.ts) : la barre n'est plus masquée
- * pendant un combat. Le panneau `#combat` reste un réduit informatif :
- * en-tête (cartes PV + phase + pips PA), distance et bouton « Continuer ».
- * Le log du combat vit en mémoire ici (tableau `lignesLog`) ; la bottom
- * bar le recopie via `getLignes()` à chaque rafraîchissement.
+ * Sorts (flow 2 temps) : clic sur un sort de la barre → sélection (case
+ * surlignée) → clic sur la carte ennemie (dans le panneau `#combat`) → le
+ * sort est lancé sur la cible, puis la sélection est retirée.
+ *
+ * L'UI d'actions est dans la BOTTOM BAR (section `.bb-combat`, construite
+ * par src/systems/bottom_bar.ts) : la barre n'est plus masquée pendant un
+ * combat. Le panneau `#combat` est le « bloc esthétique central » : cards
+ * d'initiative + phase + distance + bouton « Continuer ». Le log du combat
+ * vit en mémoire ici (tableau `lignesLog`) ; la bottom bar le recopie via
+ * `getLignes()` à chaque rafraîchissement.
  */
 import { startCombat, type CombatResult, type CombatSession } from "../game/combat";
 import type { FoeEntity } from "../game/enemies";
@@ -60,14 +65,20 @@ export interface CombatUi {
   getLignes(): readonly string[];
   /** Le sort d'indice donné peut-il être lancé maintenant ? */
   peutLancerSort(index: number): boolean;
-  /** Lance le sort d'indice donné (no-op si le combat n'a pas commencé). */
-  lancerSort(index: number): void;
+  /** Sélectionne/désélectionne un sort pour le flow « cible » (no-op sinon). */
+  selectionnerSort(index: number): void;
+  /** Indice du sort sélectionné (flow cible), ou null. */
+  sortSelectionne(): number | null;
   /** La frappe basique est-elle possible (PA suffisant) ? */
   peutFrapper(): boolean;
   /** Attaque basique neutre (no-op si le combat n'a pas commencé). */
   frapper(): void;
   /** Termine le tour du joueur (phase ennemie, PA restaurés). */
   finDuTour(): void;
+  /** Choisit la place d'initiative (0 = 1ʳᵉ place) pendant la phase préparée. */
+  choisirPlace(rang: number): void;
+  /** Le bouton « Prêt » peut-il être activé (place choisie, pas lancé/fini) ? */
+  peutPreter(): boolean;
   /** Bouton « Prêt » : lance réellement le combat (initiative). */
   preter(): void;
 }
@@ -78,25 +89,38 @@ let nbCombats = 0;
 export function setupCombatUi(deps: CombatUiDeps): CombatUi {
   const { panel, player } = deps;
 
-  // ── Structure du panneau (réduit informatif) ──────────────────────────
+  // ── Bloc esthétique central ⚔️ ──────────────────────────────────────────
+  // Ligne 1 : deux emplacements d'initiative (cards pendant/après le combat,
+  // placeholders cliquables pendant la phase préparée) + ornement central.
+  // Ligne 2 : phase | distance | « Continuer ».
   panel.classList.add("combat-panel");
 
-  const entete = document.createElement("div");
-  entete.className = "combat-header";
+  const ligneInit = document.createElement("div");
+  ligneInit.className = "combat-initiative";
+  const slots: HTMLDivElement[] = [];
+  for (let i = 0; i < 2; i++) {
+    const slot = document.createElement("div");
+    slot.className = "combat-slot";
+    slot.addEventListener("click", () => choisirPlace(i));
+    slots.push(slot);
+    ligneInit.appendChild(slot);
+  }
+  const ornement = document.createElement("div");
+  ornement.className = "combat-vs";
+  ornement.textContent = "⚔️";
+  ligneInit.insertBefore(ornement, slots[1]);
 
-  // Carte ennemie (gauche) : portrait emoji + barre de PV fine (style Dofus).
+  // Carte ennemie : portrait emoji + barre de PV fine ; devient CIBLE
+  // (clic → lance le sort sélectionné) une fois le combat commencé.
   const carteEnnemi = document.createElement("div");
   carteEnnemi.className = "combat-card";
   const portraitEnnemi = document.createElement("div");
   portraitEnnemi.className = "combat-card-portrait";
   const barreEnnemi = barre("combat-bar-fill combat-bar-fill-foe");
   carteEnnemi.append(portraitEnnemi, barreEnnemi.conteneur);
+  carteEnnemi.addEventListener("click", ciblerEnnemi);
 
-  // Indicateur de phase (centre) : « préparé », « votre tour » puis résultat.
-  const phase = document.createElement("div");
-  phase.className = "combat-phase";
-
-  // Carte joueur (droite) : portrait emoji + barre de PV fine + pips de PA.
+  // Carte joueur : portrait emoji + barre de PV fine + pips de PA.
   const carteJoueur = document.createElement("div");
   carteJoueur.className = "combat-card combat-card-droite";
   const portraitJoueur = document.createElement("div");
@@ -106,9 +130,13 @@ export function setupCombatUi(deps: CombatUiDeps): CombatUi {
   pipsPa.className = "combat-pa-pips";
   carteJoueur.append(portraitJoueur, barreJoueur.conteneur, pipsPa);
 
-  entete.append(carteEnnemi, phase, carteJoueur);
+  // Ligne 2 : phase | distance | Continuer.
+  const ligne2 = document.createElement("div");
+  ligne2.className = "combat-ligne2";
 
-  // Indicateur de distance joueur↔ennemi (grille du monde, pas celle de l'arène).
+  const phase = document.createElement("div");
+  phase.className = "combat-phase";
+
   const distance = document.createElement("div");
   distance.className = "combat-distance";
   distance.hidden = true;
@@ -118,7 +146,8 @@ export function setupCombatUi(deps: CombatUiDeps): CombatUi {
   bContinuer.textContent = "Continuer";
   bContinuer.hidden = true;
 
-  panel.append(entete, distance, bContinuer);
+  ligne2.append(phase, distance, bContinuer);
+  panel.append(ligneInit, ligne2);
 
   // ── État courant ────────────────────────────────────────────────────────
   let session: CombatSession | null = null;
@@ -127,6 +156,8 @@ export function setupCombatUi(deps: CombatUiDeps): CombatUi {
   let finDeclaree = false;
   let actif = false;
   let commence = false;
+  let place: number | null = null; // place d'initiative choisie (0 ou 1)
+  let selection: number | null = null; // sort sélectionné (flow cible)
   let sortsCourants: readonly Sort[] = [];
   let lignesLog: string[] = [];
   let totalLignes = 0;
@@ -148,6 +179,39 @@ export function setupCombatUi(deps: CombatUiDeps): CombatUi {
     }
   }
 
+  /**
+   * (Re)prépare les deux emplacements d'initiative :
+   * - phase préparée : placeholders cliquables (« 1ʳᵉ place » / « 2ᵉ place »),
+   *   la place choisie est surlignée ;
+   * - combat commencé : les cards y sont logées selon l'ordre d'initiative.
+   */
+  function afficherSlots(): void {
+    for (let i = 0; i < 2; i++) {
+      const slot = slots[i];
+      slot.textContent = "";
+      slot.classList.toggle("slot-choisi", place === i);
+      slot.classList.toggle("slot-cliquable", actif && !commence);
+      slot.title = actif && !commence ? "Choisir cette place d'initiative" : "";
+      if (!commence && actif) {
+        const ph = document.createElement("span");
+        ph.className = "combat-slot-placeholder";
+        ph.textContent = i === 0 ? "1ʳᵉ place" : "2ᵉ place";
+        slot.appendChild(ph);
+      }
+    }
+    if (commence && place !== null) {
+      const slotJoueur = slots[place];
+      const slotEnnemi = slots[place === 0 ? 1 : 0];
+      slotJoueur.replaceChildren(carteJoueur);
+      slotEnnemi.replaceChildren(carteEnnemi);
+      carteEnnemi.classList.toggle("combat-card-cible", fin === null);
+      carteEnnemi.title =
+        fin !== null
+          ? `${foeCourant?.foe.def.nom ?? "Ennemi"}`
+          : "Cliquer pour cibler (sort sélectionné)";
+    }
+  }
+
   /** Relit la session : barres, pips, distance, phase, fin. */
   function refresh(): void {
     if (session === null) return;
@@ -161,10 +225,12 @@ export function setupCombatUi(deps: CombatUiDeps): CombatUi {
 
     if (fin !== null && !finDeclaree) {
       finDeclaree = true;
+      selection = null;
       phase.textContent = fin === "victoire" ? "🏆 Victoire !" : "💀 Défaite…";
       phase.classList.add(fin === "victoire" ? "phase-victoire" : "phase-defaite");
       logLigne(fin === "victoire" ? "Victoire !" : "Défaite…");
       bContinuer.hidden = false;
+      afficherSlots();
     }
   }
 
@@ -185,6 +251,33 @@ export function setupCombatUi(deps: CombatUiDeps): CombatUi {
     refresh();
   }
 
+  /**
+   * Flow « cible » : clique sur la carte ennemie → lance le sort sélectionné
+   * (depuis la barre de sorts), puis retire la sélection. Sans sélection,
+   * simple rappel dans le log.
+   */
+  function ciblerEnnemi(): void {
+    if (!commence || fin !== null || session === null) return;
+    if (selection === null) {
+      logLigne("🎯 Sélectionnez d'abord un sort dans la barre de sorts.");
+      return;
+    }
+    lancerSortParIndex(selection);
+    selection = null;
+    refresh();
+  }
+
+  /** Phase préparée : le joueur choisit sa place d'initiative (1ʳᵉ/2ᵉ). */
+  function choisirPlace(rang: number): void {
+    if (!actif || commence || fin !== null) return;
+    place = rang;
+    phase.textContent =
+      rang === 0
+        ? "⚔️ Place : 1ʳᵉ — cliquez « Prêt » pour lancer"
+        : "⚔️ Place : 2ᵉ — l'ennemi ouvre ; cliquez « Prêt »";
+    afficherSlots();
+  }
+
   function terminerAffichage(): void {
     const result = fin;
     const foe = foeCourant;
@@ -195,11 +288,15 @@ export function setupCombatUi(deps: CombatUiDeps): CombatUi {
     foeCourant = null;
     fin = null;
     finDeclaree = false;
+    place = null;
+    selection = null;
     sortsCourants = [];
     lignesLog = [];
     totalLignes = 0;
+    carteEnnemi.classList.remove("combat-card-cible");
     phase.classList.remove("phase-victoire", "phase-defaite");
     panel.classList.remove("visible");
+    afficherSlots();
     if (result !== null && foe !== null) deps.onEnd(result, foe);
   }
 
@@ -214,19 +311,19 @@ export function setupCombatUi(deps: CombatUiDeps): CombatUi {
     commence = false;
     fin = null;
     finDeclaree = false;
+    place = null;
+    selection = null;
     foeCourant = foe;
     distance.hidden = false;
     lignesLog = [];
     totalLignes = 0;
     portraitEnnemi.textContent = foe.foe.def.emoji;
-    carteEnnemi.setAttribute("title", foe.foe.def.nom);
     portraitJoueur.textContent = PORTRAIT_PAR_ORIGINE[player.avatar!.origineId] ?? "👤";
-    carteJoueur.setAttribute("title", "Vous");
-    phase.textContent = "⚔️ Combat préparé — cliquez sur « Prêt »";
+    phase.textContent = "⚔️ Choisissez votre place d'initiative, puis « Prêt »";
     bContinuer.hidden = true;
     sortsCourants = sortsDeJoueur(player.avatar!.origineId, player.avatar!.voieId);
 
-    // rng dédiée au combat : déterministe et reproductible (ADR).
+    // rng dédiée aux critiques : déterministe et reproductible (ADR).
     const rng = mulberry32((0xc0ffee + nbCombats * 0x9e37) >>> 0);
     nbCombats++;
 
@@ -240,16 +337,19 @@ export function setupCombatUi(deps: CombatUiDeps): CombatUi {
       },
     });
 
+    afficherSlots();
     panel.classList.add("visible");
     refresh();
   }
 
   /** Bouton « Prêt » de la bottom bar : lance réellement le combat. */
   function preter(): void {
-    if (!actif || commence || fin !== null || session === null) return;
+    if (!actif || commence || fin !== null || session === null || place === null) return;
     commence = true;
-    phase.textContent = "⚔️ À vous de jouer";
-    for (const l of session.demarrer()) logLigne(l);
+    const joueurEnPremier = place === 0;
+    phase.textContent = joueurEnPremier ? "⚔️ À vous de jouer" : "⚔️ L'ennemi ouvre le bal…";
+    for (const l of session.demarrer(joueurEnPremier)) logLigne(l);
+    afficherSlots();
     refresh();
   }
 
@@ -271,7 +371,11 @@ export function setupCombatUi(deps: CombatUiDeps): CombatUi {
       const sort = sortsCourants[index];
       return sort !== undefined && session.peutLancerSort(sort);
     },
-    lancerSort: lancerSortParIndex,
+    selectionnerSort: (index: number) => {
+      if (!commence || fin !== null || session === null) return;
+      selection = selection === index ? null : index;
+    },
+    sortSelectionne: () => selection,
     peutFrapper: () => commence && fin === null && session !== null && session.peutFrapper(),
     frapper: () => {
       if (!commence || fin !== null || session === null) return;
@@ -281,12 +385,14 @@ export function setupCombatUi(deps: CombatUiDeps): CombatUi {
       if (!commence || fin !== null || session === null) return;
       agir(() => session!.finDuTour());
     },
+    choisirPlace,
+    peutPreter: () => actif && !commence && fin === null && place !== null,
     preter,
     signature: () => {
       if (!actif) return "0";
       if (session === null) return `1:${totalLignes}`;
       const e = session.etat();
-      return `2:${commence ? 1 : 0}${fin !== null ? 1 : 0}:${totalLignes}:${e.paJoueur}:${e.pvJoueur}:${e.pvEnnemi}:${session.distanceCible()}`;
+      return `2:${commence ? 1 : 0}${fin !== null ? 1 : 0}:${totalLignes}:${e.paJoueur}:${e.pvJoueur}:${e.pvEnnemi}:${session.distanceCible()}:${place ?? -1}:${selection ?? -1}`;
     },
   };
 }
