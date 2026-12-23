@@ -9,7 +9,7 @@
  * Contenu dessiné :
  *  - tuiles praticables (fond sombre) / bloquées (rochers, plus clair) ;
  *  - le portail de la zone courante (violet) ;
- *  - les PNJ (or) et les créatures (rouge), via le monde ECS (plaine uniquement) ;
+ *  - les PNJ (or) en plaine, les créatures (rouge) dans les zones de combat ;
  *  - le joueur (vert), redessiné à chaque changement de case.
  *
  * Comme les autres systèmes de la bottom bar, le dessin est mis en cache
@@ -124,7 +124,8 @@ export function setupMinimap(
     ctx.clearRect(0, 0, GRID_WIDTH, GRID_HEIGHT);
     ctx.drawImage(statique, 0, 0);
 
-    // 2. PNJ (or, immobiles) puis créatures (rouge) — plaine uniquement.
+    // 2. PNJ (or, immobiles) — plaine uniquement ; créatures (rouge) — zones
+    // de combat uniquement (gating par nature de zone, pas par id).
     if (zone.id === "plaine") {
       ctx.fillStyle = COULEURS.pnj;
       for (const e of world.entities) {
@@ -132,6 +133,8 @@ export function setupMinimap(
           ctx.fillRect(e.grid.x, e.grid.z, 1, 1);
         }
       }
+    }
+    if (zone.combat) {
       ctx.fillStyle = COULEURS.creature;
       for (const c of creatures) {
         const [x, z] = c.split(",").map(Number);

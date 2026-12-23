@@ -74,7 +74,8 @@ export function setupClickHandler(deps: InteractionDeps): (g: GridPos) => void {
     //        on laisse passer : le joueur se repositionne sur la carte.
     if (combat.isActive() && combat.aCommence()) return;
 
-    // PNJ et ennemis n'existent qu'en plaine : on les ignore ailleurs.
+    // Les PNJ n'existent qu'en plaine ; les créatures uniquement dans les
+    // zones de combat (caverne). On filtre chacune selon la zone courante.
     const enPlaine = zone.id === "plaine";
 
     // 2. Clic sur la case d'un PNJ.
@@ -109,7 +110,7 @@ export function setupClickHandler(deps: InteractionDeps): (g: GridPos) => void {
 
     // 2bis. Clic sur la case d'un ennemi : adjacent → combat ;
     //        sinon cheminement vers la case voisine libre la plus proche.
-    const foe = enPlaine ? foes.find((f) => f.grid.x === g.x && f.grid.z === g.z) : undefined;
+    const foe = zone.combat ? foes.find((f) => f.grid.x === g.x && f.grid.z === g.z) : undefined;
     if (foe !== undefined) {
       if (manhattan(player.grid.x, player.grid.z, foe.grid.x, foe.grid.z) === 1) {
         combat.start(foe); // adjacent : on engage le combat

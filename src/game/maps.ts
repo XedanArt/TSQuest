@@ -32,6 +32,12 @@ export interface ZoneDef {
   destination: string | null;
   /** Case d'arrivée en entrant dans cette zone via un portail. */
   arrivee: { x: number; z: number };
+  /**
+   * La zone autorise-t-elle les combats ? Les créatures (ennemis) ne sont
+   * cherchées/engagées que dans les zones de combat ; les zones paisibles
+   * (plaine) restent sans danger (PNJ uniquement).
+   */
+  combat: boolean;
 }
 
 /**
@@ -42,6 +48,8 @@ export interface ZoneCourante {
   id: string;
   portail: { x: number; z: number } | null;
   destination: string | null;
+  /** La zone courante autorise-t-elle les combats ? (voir ZoneDef.combat). */
+  combat: boolean;
 }
 
 /** Définitions des zones, dans l'ordre d'affichage (éventuel). */
@@ -56,6 +64,8 @@ export const ZONES: readonly ZoneDef[] = [
     destination: "caverne",
     // Case d'arrivée en revenant de la caverne : à côté du portail de la plaine.
     arrivee: { x: 3, z: 2 },
+    // Zone paisible : aucun combat possible (PNJ uniquement).
+    combat: false,
   },
   {
     id: "caverne",
@@ -67,6 +77,8 @@ export const ZONES: readonly ZoneDef[] = [
     destination: "plaine",
     // Case d'arrivée en venant de la plaine : à côté du portail de la caverne.
     arrivee: { x: 9, z: 8 },
+    // Zone de combat : c'est ici que vivent les créatures (bestiaire).
+    combat: true,
   },
 ];
 
@@ -114,6 +126,6 @@ export function construireMapZone(baseSeed: number, def: ZoneDef): TileMap {
 /** État initial (zone de départ d'une nouvelle partie). */
 export function zoneInitiale(): ZoneCourante {
   const def = ZONES[0];
-  return { id: def.id, portail: def.portail, destination: def.destination };
+  return { id: def.id, portail: def.portail, destination: def.destination, combat: def.combat };
 }
 

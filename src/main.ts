@@ -200,6 +200,7 @@ async function main(): Promise<void> {
     etatZone.id = def.id;
     etatZone.portail = def.portail;
     etatZone.destination = def.destination;
+    etatZone.combat = def.combat;
   }
 
   // La sauvegarde indique une zone autre que la plaine : bascule logique
@@ -276,13 +277,31 @@ async function main(): Promise<void> {
     world.add({ grid: { x: npc.x, z: npc.z }, view: { object: view } });
   }
 
-  // Ennemis (P2) : spawns déterministes autour du centre (rng seedé dédié).
-  // Même convention que les PNJ : une vue tuile par créature, occupée en
-  // grille tant qu'elle est vivante (occupancy.free libère la case à sa mort).
+  // Ennemis (P2) : spawns déterministes autour du centre de la CAVERNE (rng
+  // seedé dédié). Les créatures n'existent que dans les zones de combat : ici
+  // la caverne ; la plaine reste une zone paisible (PNJ uniquement). Même
+  // convention que les PNJ : une vue tuile par créature, occupée en grille
+  // tant qu'elle est vivante (occupancy.free libère la case à sa mort).
+  const defCaverne = zoneParId("caverne");
+  const estReserveCaverne = (x: number, z: number): boolean => {
+    if (defCaverne === undefined) return false;
+    const p = defCaverne.portail;
+    const a = defCaverne.arrivee;
+    return (p !== null && p.x === x && p.z === z) || (a.x === x && a.z === z);
+  };
+  // Prédicat « case libre » propre à la caverne : le closure global `isFree`
+  // teste la zone courante (plaine à t=0) ; ici on teste explicitement la
+  // praticabilité et l'occupation de la caverne, plus les cases réservées
+  // (portail + case d'arrivée) pour ne pas bloquer la sortie ni chevaucher
+  // le joueur.
+  const isFreeCaverne = (x: number, z: number): boolean =>
+    x >= 0 && z >= 0 && x < mapCaverne.width && z < mapCaverne.height &&
+    isWalkable(mapCaverne, x, z) && !occupancyCaverne.isOccupied(x, z) &&
+    !estReserveCaverne(x, z);
   const foes: FoeEntity[] = createFoeSpawns(
-    map,
-    occupancyPlaine, // les créatures n'existent qu'en plaine
-    isFree,
+    mapCaverne,
+    occupancyCaverne, // les créatures n'existent qu'en caverne (zone de combat)
+    isFreeCaverne,
     Math.floor(GRID_WIDTH / 2),
     Math.floor(GRID_HEIGHT / 2),
     mulberry32((seed ^ 0x51ed) >>> 0),
@@ -293,7 +312,7 @@ async function main(): Promise<void> {
   const foeEntities = new Map<FoeEntity, Entity>();
   for (const foe of foes) {
     const view = createNpcView(foe.foe.def.couleur);
-    scenePlaine.addChild(view); // les créatures n'existent qu'en plaine
+    sceneParZone.get("caverne")?.addChild(view); // les créatures n'existent qu'en caverne
     foe.view = { object: view }; // pont logique → rendu (même convention que les PNJ)
     const entity: Entity = { grid: foe.grid, view: { object: view }, foe: { def: foe.foe.def, pv: foe.foe.def.pvMax } };
     world.add(entity);
@@ -421,7 +440,12 @@ async function main(): Promise<void> {
         }
         persister();
       } else {
-        player.grid = { x: Math.floor(GRID_WIDTH / 2), z: Math.floor(GRID_HEIGHT / 2) };
+        // Défaite → retour à la case d'arrivée de la zone courante (PAS le
+        // centre : en caverne, le centre EST la case du portail ; le joueur
+        // serait immédiatement téléporté en plaine).
+        const defCourante = zoneParId(etatZone.id);
+        const arrivee = defCourante?.arrivee ?? { x: Math.floor(GRID_WIDTH / 2), z: Math.floor(GRID_HEIGHT / 2) };
+        player.grid = { x: arrivee.x, z: arrivee.z };
         player.moveTarget = undefined;
         player.moveProgress = undefined;
         player.path = undefined;

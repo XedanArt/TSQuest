@@ -17,6 +17,12 @@ ses **PM pour se déplacer** (chaque pas coûtant 1 PM), avec obligation de
 ainsi de suite jusqu'à la mort de l'un des deux. Tout se passe **sur la map
 d'exploration** (plus de scène d'arène dédiée).
 
+> ⚔️ **Où combat-on ?** Les créatures ne peuplent que les **zones de combat**
+> (`combat: true` dans `maps.ts` — actuellement la **Caverne**) ; la Plaine est
+> une zone **paisible** (aucun combat possible, PNJ uniquement). Le gating est
+> fait par la nature de la zone (`zone.combat`), pas par son id — toute future
+> zone marquée `combat: true` recevra automatiquement son bestiaire.
+
 ## Les trois fichiers
 
 | Fichier | Rôle | Règle |
@@ -132,7 +138,10 @@ Trois ennemis **placeholder**, données pures typées (`EnemyDef`) :
 | Ombre Rampante | 70 | 4 | 4 | 4 | 4 | tous 10 | Croc de Néant (12, neutre, portée 0-1) |
 
 `createFoeSpawns(...)` place les ennemis sur des cases libres et praticables,
-à distance de Manhattan 3-7 du centre, via la rng seedée (déterministe).
+via la rng seedée (déterministe). Ils sont spawnés sur la **caverne** (zone de
+combat) ; le prédicat « case libre » (`isFreeCaverne`) exclut notamment le
+portail et la case d'arrivée de cette zone, pour qu'aucune créature ne les
+bloque.
 Chaque ennemi vivant **occupe sa case** (`occupancy`) : il bloque le passage.
 À sa mort, `occupancy.free(x, z)` libère la case.
 
@@ -211,8 +220,9 @@ un seul parent possible par vue).
 
 ## Câblage (`main.ts`)
 
-1. Spawn des ennemis après les PNJ (`createFoeSpawns`), entités miniplex avec
-   composant `foe`.
+1. Spawn des ennemis sur la **caverne** (`createFoeSpawns(mapCaverne,
+   occupancyCaverne, isFreeCaverne, ...)`), entités miniplex avec composant
+   `foe` ; leurs vues Pixi sont attachées au conteneur `sceneCaverne`.
 2. `baseCombatUi = setupCombatUi({ panel, player, isFree, onDamage, onEnd,
    estObstacle })` ; `estObstacle: (x, z) => !isWalkable(map, x, z)` (la
    source de la LOS) ; `onDamage` déclenche un **flash rouge de case**
@@ -228,7 +238,9 @@ un seul parent possible par vue).
    mouvement n'est gelé qu'une fois le combat TERMINÉ ; chaque pas pendant le
    combat passe par `peutFaireUnPas` → `combatUi.depenserPM()`.
 6. `onEnd` : victoire → l'ennemi est retiré du monde et sa case libérée ;
-   défaite → `avatar.pv = avatar.pvMax` (et PM restaurés via `terminer()`).
+   défaite → `avatar.pv = avatar.pvMax`, PM restaurés via `terminer()`, et le
+   joueur est replacé sur la **case d'arrivée de la zone courante** (plus le
+   centre, qui en caverne correspond au portail → téléportation en plaine).
 7. `systemPortails` : inactif pendant un combat (`if (combatUi.isActive())
    return;`) — le positionnement tactique a la main sur les portails.
 
