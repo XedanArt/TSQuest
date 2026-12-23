@@ -40,7 +40,6 @@ import { setupMovement } from "./systems/movement";
 import { setupRender } from "./systems/render";
 import { setupClickHandler } from "./systems/interaction";
 import { notifier } from "./systems/toasts";
-import { createArena } from "./render/arena";
 import { chooseOrigine } from "./ui/origin_chooser";
 import { chooseVoie } from "./ui/voie_chooser";
 import {
@@ -324,10 +323,6 @@ async function main(): Promise<void> {
     persister();
   };
 
-  // Arène de combat (P2) : scène Pixi parallèle à la scène monde. Pendant un
-  // combat, la scène monde est masquée et l'arène prend le relais.
-  const arena = createArena(app);
-
   // 4. Centrage de la carte : le centre de la grille est au centre de l'écran.
   const centerScene = (): void => {
     const c = gridToScreen((GRID_WIDTH - 1) / 2, (GRID_HEIGHT - 1) / 2);
@@ -369,14 +364,29 @@ async function main(): Promise<void> {
 
   // Fin de combat : victoire → l'ennemi quitte le monde et libère sa case ;
   // défaite → retour au centre (les PV ennemis sont conservés, limite v1).
+  // Créature actuellement engagée dans le combat en cours (suivie pour le
+  // flash de sa case lors des dégâts). Le combat se déroule désormais sur la
+  // carte du monde visible : plus de scène d'arène dédiée (src/render/arena.ts
+  // reste sur disque, non importé — réserve pour plus tard).
+  let ennemiEngage: FoeEntity | null = null;
+
   const baseCombatUi = setupCombatUi({
     panel: mustPresent<HTMLElement>("combat"),
     player,
     isFree,
-    onDamage: (cote, degats) => arena.frappe(cote, degats),
+    // Ligne de vue tactique : les cases infranchissables de la zone courante
+    // sont les obstacles (la clôture suit les changements de zone).
+    estObstacle: (x: number, z: number): boolean => !isWalkable(map, x, z),
+    onDamage: (cote, _degats) => {
+      // Flash rouge sur la case du blessé (engagement visuel du coup porté).
+      if (cote === "ennemi" && ennemiEngage !== null) {
+        marker.api.flash(ennemiEngage.grid.x, ennemiEngage.grid.z);
+      } else {
+        marker.api.flash(player.grid.x, player.grid.z);
+      }
+    },
     onEnd: (result, foe) => {
-      arena.leave();      // détruit le contenu de l'arène et la masque
-      scene.visible = true; // restaure la scène monde
+      ennemiEngage = null;
       if (result === "victoire") {
         const idx = foes.indexOf(foe);
         if (idx !== -1) foes.splice(idx, 1);
@@ -419,18 +429,22 @@ async function main(): Promise<void> {
     },
   });
 
-  // Enveloppe du CombatUi : au début d'un combat, bascule vers l'arène.
-  // Le spread relaie TOUTES les méthodes de baseCombatUi (y compris celles
-  // utilisées par la section combat de la bottom bar) ; seul `start` est
-  // redéfini pour ajouter le basculement scène → arène.
+  // Enveloppe du CombatUi : le spread relaie TOUTES les méthodes de
+  // baseCombatUi (y compris celles utilisées par la section combat de la
+  // bottom bar) ; seul `start` est redéfini pour mémoriser la créature
+  // engagée (utile au flash de case lors des dégâts).
   const combatUi: CombatUi = {
     ...baseCombatUi,
     start: (foe) => {
-      arena.enter({ nom: foe.foe.def.nom, couleur: foe.foe.def.couleur });
-      scene.visible = false;
+      ennemiEngage = foe;
       baseCombatUi.start(foe);
     },
   };
+
+  // Hook « mouvement en combat » : chaque pas consenti décompte 1 PM du
+  // joueur ; hors combat, tout est autorisé. La décompte réelle vit dans
+  // combat.ts ; en phase préparée le mouvement est gratuit.
+  const peutFaireUnPas = (): boolean => !combatUi.isActive() || combatUi.depenserPM();
 
   // Journal (P2 étape 7) : panneau modal ouvert depuis le bouton 📜.
   const journal = setupJournal(mustPresent<HTMLElement>("journal"), questLog);
@@ -561,8 +575,9 @@ async function main(): Promise<void> {
 
   // 9. Boucle de jeu : systèmes exécutés dans l'ordre.
   // Déclencheur de portail : marcher sur la case portail de la zone courante
-  // téléporte vers la zone destination. Inactif pendant un combat (l'arène
-  // a alors la main) ; l'arrivée n'est jamais la case portail → pas de boucle.
+  // téléporte vers la zone destination. Inactif pendant un combat (le
+  // positionnement tactique a alors la main) ; l'arrivée n'est jamais la
+  // case portail → pas de boucle.
   const systemPortails: System = () => {
     if (combatUi.isActive()) return;
     const p = etatZone.portail;
@@ -572,7 +587,7 @@ async function main(): Promise<void> {
 
   setupKeyboard();
   const systems: System[] = [
-    setupMovement(player, isFree, () => combatUi.isActive()), // logique de déplacement (données pures)
+    setupMovement(player, isFree, () => combatUi.isActive() && combatUi.estFinie(), peutFaireUnPas), // logique de déplacement ; en combat, chaque pas coûte 1 PM
     systemPortails,                 // déclenchement des portails entre zones
     marker.system,                  // surbrillance cible + flash rouge
     setupRender(),                  // synchronise les vues Pixi avec les données

@@ -7,15 +7,21 @@
  * - `foe.foe.pv` (l'entité ennemie reste la source de vérité).
  *
  * Décisions de conception (voir docs/21_combat.md) :
- * - portée en distance de MANHATTAN, sans ligne de vue en v1 ;
+ * - portée en distance de MANHATTAN ; en plus, la ligne de vue (LOS) est
+ *   obligatoire pour attaquer une cible non adjacente (v1 : les obstacles de
+ *   la carte bloquent la vue — voir src/game/los.ts) ;
  * - les zones de sorts sont décoratives en 1v1 (cible unique) ;
  * - les sorts de soutien (puissance 0) sont journalisés sans coût de PA ;
  * - initiative déterministe : le joueur choisit sa place (1ʳᵉ/2ᵉ) pendant la
  *   phase préparée, style Dofus — `demarrer(joueurEnPremier)` ;
+ * - mouvement tactique : le joueur se replace sur la carte pendant la phase
+ *   préparée (gratuitement), puis ses pas en combat coûtent 1 PM chacun
+ *   (`depenserPM`, décompté par l'UI via le hook de mouvement) ;
  * - l'IA ennemie : pas glouton vers le joueur (Manhattan), puis attaque ;
  * - pas d'XP ni de persistance des morts (limite assumée de la tranche).
  */
 import type { FoeEntity } from "./enemies";
+import { ligneDeVue } from "./los";
 import type { ElementId } from "./origines";
 import type { IsFree } from "./pathfinding";
 import type { Sort } from "./spells";
@@ -65,9 +71,15 @@ export interface CombatSession {
     pvMaxJoueur: number;
     paJoueur: number;
     paMaxJoueur: number;
+    pmJoueur: number;
+    pmMaxJoueur: number;
     pvEnnemi: number;
     pvMaxEnnemi: number;
   };
+  /** Le joueur tente-t-il de dépenser 1 PM pour un pas ? `true` = autorisé.
+   *  Gratuit pendant la phase préparée (pas de combatStarted), décompte 1 PM
+   *  pendant le tour du joueur ; `false` une fois ses PM épuisés. */
+  depenserPM(): boolean;
   /** Distance de Manhattan joueur ↔ ennemi (pour l'affichage de l'UI). */
   distanceCible(): number;
 }
@@ -79,13 +91,16 @@ export interface CombatOptions {
   isFree: IsFree;
   /** rng seedée (mulberry32) — toute aléa du combat passe par elle. */
   rng: () => number;
+  /** Prédicat « cette case bloque-t-elle la vue ? » (ligne de vue). Optionnel :
+   *  absent → pas de contrôle de vue (ancienne règle : portée seule). */
+  estObstacle?: (x: number, z: number) => boolean;
   /** Appelé UNE fois, à la fin (victoire ou défaite). */
   onEnd: (result: CombatResult, foe: FoeEntity) => void;
 }
 
 /** Crée une session de combat 1v1 (ne démarre pas tout seul : appeler `demarrer()`). */
 export function startCombat(opts: CombatOptions): CombatSession {
-  const { player, foe, isFree, rng, onEnd } = opts;
+  const { player, foe, isFree, rng, onEnd, estObstacle } = opts;
   if (player.avatar === undefined) {
     throw new Error("Combat impossible : le joueur n'a pas d'avatar (choix d'Origine manquant).");
   }
@@ -98,6 +113,7 @@ export function startCombat(opts: CombatOptions): CombatSession {
   const statsJoueur = statsEffectives(avatar);
   const def = foe.foe.def;
   let actif = true;
+  let combatStarted = false;
 
   /** Distance de Manhattan entre le joueur et l'ennemi. */
   const distance = (): number =>
@@ -108,6 +124,7 @@ export function startCombat(opts: CombatOptions): CombatSession {
     if (!actif) return;
     actif = false;
     avatar.pa = avatar.paMax; // le joueur retrouve ses PA pour l'exploration
+    avatar.pm = avatar.pmMax; // idem pour ses PM
     onEnd(result, foe);
   }
 
@@ -127,6 +144,10 @@ export function startCombat(opts: CombatOptions): CombatSession {
     const d = distance();
     if (d < porteeMin || d > porteeMax) {
       return [`${nom} : cible hors de portée (${d} case${d > 1 ? "s" : ""}).`];
+    }
+    // Ligne de vue : une cible non adjacente derrière un obstacle est hors de vue.
+    if (estObstacle !== undefined && !ligneDeVue(estObstacle, player.grid, foe.grid)) {
+      return [`${nom} : cible hors de ligne de vue.`];
     }
     if (avatar.pa < coutPA) {
       return [`« ${nom} » coûte ${coutPA} PA : plus assez de PA.`];
@@ -180,7 +201,10 @@ export function startCombat(opts: CombatOptions): CombatSession {
     while (pasRestants > 0 && distance() > def.attaque.porteeMax) {
       const pas = meilleurPasVersJoueur();
       if (pas === null) break; // ennemi encerclé / bloqué
-      foe.grid = pas;
+      // Muter EN PLACE (et non `foe.grid = pas`) : l'entité ECS et la vue
+      // partagent la même référence {x, z} ; la remplacer casserait le lien.
+      foe.grid.x = pas.x;
+      foe.grid.z = pas.z;
       lignes.push(`${def.nom} se rapproche.`);
       pasRestants--;
     }
@@ -212,6 +236,8 @@ export function startCombat(opts: CombatOptions): CombatSession {
 
     demarrer: (joueurEnPremier: boolean): string[] => {
       const lignes: string[] = [`Combat : ${def.nom} (${foe.foe.pv} PV).`];
+      combatStarted = true;
+      avatar.pm = avatar.pmMax; // le tour du joueur commence : PM pleins
       if (joueurEnPremier) {
         lignes.push("Vous prenez l'initiative. (place choisie avant le combat)");
       } else {
@@ -225,6 +251,9 @@ export function startCombat(opts: CombatOptions): CombatSession {
       if (!actif) return false;
       if (sort.puissance === 0) return false; // sorts de soutien : désactivés en v1
       if (avatar.pa < sort.coutPA) return false;
+      if (estObstacle !== undefined && !ligneDeVue(estObstacle, player.grid, foe.grid)) {
+        return false; // cible hors de ligne de vue
+      }
       const d = distance();
       return d >= sort.porteeMin && d <= sort.porteeMax;
     },
@@ -263,9 +292,19 @@ export function startCombat(opts: CombatOptions): CombatSession {
       lignes.push(...phaseEnnemie());
       if (actif) {
         avatar.pa = avatar.paMax; // le joueur retrouve ses PA à son tour
+        avatar.pm = avatar.pmMax; // idem pour ses PM
         lignes.push("À vous de jouer.");
       }
       return lignes;
+    },
+
+    depenserPM: (): boolean => {
+      if (!actif || !combatStarted) return true; // gratuit hors combat / phase préparée
+      if (avatar.pm > 0) {
+        avatar.pm--;
+        return true;
+      }
+      return false; // PM épuisés : plus de pas possible ce tour-ci
     },
 
     etat: () => ({
@@ -273,6 +312,8 @@ export function startCombat(opts: CombatOptions): CombatSession {
       pvMaxJoueur: avatar.pvMax,
       paJoueur: avatar.pa,
       paMaxJoueur: avatar.paMax,
+      pmJoueur: avatar.pm,
+      pmMaxJoueur: avatar.pmMax,
       pvEnnemi: foe.foe.pv,
       pvMaxEnnemi: def.pvMax,
     }),

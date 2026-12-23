@@ -5,13 +5,14 @@
  * les actions du joueur, puis l'état de la session (`etat()`) est relit
  * après chaque action pour rafraîchir barres, boutons et log.
  *
- * Flux : clic sur un ennemi adjacent (interaction.ts) → start(foe) →
- * le mouvement est bloqué (combat.isActive()) ; le combat est « préparé » :
- * le panneau `#combat` affiche deux emplacements d'initiative (1ʳᵉ/2ᵉ place)
- * où le joueur clique pour choisir sa place (style Dofus). Le bouton « Prêt »
- * de la bottom bar ne s'active qu'après ce choix → clic « Prêt » →
- * session.demarrer(joueurEnPremier) → cards des combattants placées dans les
- * emplacements selon l'ordre d'initiative.
+ * Flux : clic sur un ennemi adjacent (interaction.ts) → start(foe) ; le combat
+ * est « préparé » : le joueur choisit sa place d'initiative (1ʳᵉ/2ᵉ, style
+ * Dofus) dans le panneau `#combat`, puis clique « Prêt ». Le combat se passe
+ * SUR LA CARTE du monde : le joueur peut y se repositionner à chaque pas
+ * (chaque pas du tour de joueur coûte 1 PM, via le hook `autoriserPas` de
+ * movement.ts) ; la carte est la « vue tactique », l'arène décorative est
+ * désactivée. Bouton « Prêt » → session.demarrer(joueurEnPremier) → cards
+ * des combattants placées dans les emplacements selon l'ordre d'initiative.
  *
  * Sorts (flow 2 temps) : clic sur un sort de la barre → sélection (case
  * surlignée) → clic sur la carte ennemie (dans le panneau `#combat`) → le
@@ -41,8 +42,10 @@ export interface CombatUiDeps {
   isFree: IsFree;
   /** Appelé quand l'utilisateur clique « Continuer » après la fin du combat. */
   onEnd: (result: CombatResult, foe: FoeEntity) => void;
-  /** Feedback visuel (arène) : appelé quand des PV sont perdus. */
+  /** Feedback visuel : appelé quand des PV sont perdus. */
   onDamage?: (cote: "joueur" | "ennemi", degats: number) => void;
+  /** Obstacles de la carte : ligne de vue tactique (v1, obstacles fixes). */
+  estObstacle?: (x: number, z: number) => boolean;
 }
 
 /**
@@ -73,8 +76,14 @@ export interface CombatUi {
   peutFrapper(): boolean;
   /** Attaque basique neutre (no-op si le combat n'a pas commencé). */
   frapper(): void;
-  /** Termine le tour du joueur (phase ennemie, PA restaurés). */
+  /** Termine le tour du joueur (phase ennemie, PA/PM restaurés). */
   finDuTour(): void;
+  /**
+   * Décompte 1 PM si le tour du joueur est en cours (no-op pendant la phase
+   * préparée où le mouvement est gratuit). Retourne false quand les PM sont
+   * épuisés → le pas est refusé par le système de mouvement.
+   */
+  depenserPM(): boolean;
   /** Choisit la place d'initiative (0 = 1ʳᵉ place) pendant la phase préparée. */
   choisirPlace(rang: number): void;
   /** Le bouton « Prêt » peut-il être activé (place choisie, pas lancé/fini) ? */
@@ -128,7 +137,9 @@ export function setupCombatUi(deps: CombatUiDeps): CombatUi {
   const barreJoueur = barre("combat-bar-fill");
   const pipsPa = document.createElement("div");
   pipsPa.className = "combat-pa-pips";
-  carteJoueur.append(portraitJoueur, barreJoueur.conteneur, pipsPa);
+  const pipsPm = document.createElement("div");
+  pipsPm.className = "combat-pm-pips";
+  carteJoueur.append(portraitJoueur, barreJoueur.conteneur, pipsPa, pipsPm);
 
   // Ligne 2 : phase | distance | Continuer.
   const ligne2 = document.createElement("div");
@@ -169,14 +180,19 @@ export function setupCombatUi(deps: CombatUiDeps): CombatUi {
     totalLignes++;
   }
 
-  /** Pips de PA : un losange par point maximal, remplis = disponibles. */
-  function majPips(pa: number, paMax: number): void {
-    pipsPa.textContent = "";
-    for (let i = 0; i < paMax; i++) {
+  /** Pips : un losange par point maximal, remplis = disponibles. */
+  function renduPips(conteneur: HTMLElement, classe: string, val: number, max: number): void {
+    conteneur.textContent = "";
+    for (let i = 0; i < max; i++) {
       const pip = document.createElement("span");
-      pip.className = i < pa ? "pa-pip plein" : "pa-pip";
-      pipsPa.appendChild(pip);
+      pip.className = i < val ? `${classe} plein` : classe;
+      conteneur.appendChild(pip);
     }
+  }
+
+  function majPips(pa: number, paMax: number, pm: number, pmMax: number): void {
+    renduPips(pipsPa, "pa-pip", pa, paMax);
+    renduPips(pipsPm, "pm-pip", pm, pmMax);
   }
 
   /**
@@ -221,7 +237,7 @@ export function setupCombatUi(deps: CombatUiDeps): CombatUi {
     barreEnnemi.remplissage.style.width = `${Math.round((e.pvEnnemi / Math.max(1, e.pvMaxEnnemi)) * 100)}%`;
     barreEnnemi.conteneur.setAttribute("title", `${foeCourant?.foe.def.nom ?? "Ennemi"} : ${e.pvEnnemi}/${e.pvMaxEnnemi} PV`);
     carteEnnemi.setAttribute("title", `${foeCourant?.foe.def.nom ?? "Ennemi"} : ${e.pvEnnemi}/${e.pvMaxEnnemi} PV`);
-    majPips(e.paJoueur, e.paMaxJoueur);
+    majPips(e.paJoueur, e.paMaxJoueur, e.pmJoueur, e.pmMaxJoueur);
 
     if (fin !== null && !finDeclaree) {
       finDeclaree = true;
@@ -319,7 +335,7 @@ export function setupCombatUi(deps: CombatUiDeps): CombatUi {
     totalLignes = 0;
     portraitEnnemi.textContent = foe.foe.def.emoji;
     portraitJoueur.textContent = PORTRAIT_PAR_ORIGINE[player.avatar!.origineId] ?? "👤";
-    phase.textContent = "⚔️ Choisissez votre place d'initiative, puis « Prêt »";
+    phase.textContent = "⚔️ Placez-vous sur la carte, choisissez votre place d'initiative, puis « Prêt »";
     bContinuer.hidden = true;
     sortsCourants = sortsDeJoueur(player.avatar!.origineId, player.avatar!.voieId);
 
@@ -331,6 +347,7 @@ export function setupCombatUi(deps: CombatUiDeps): CombatUi {
       player,
       foe,
       isFree: deps.isFree,
+      estObstacle: deps.estObstacle,
       rng,
       onEnd: (result) => {
         fin = result;
@@ -385,6 +402,7 @@ export function setupCombatUi(deps: CombatUiDeps): CombatUi {
       if (!commence || fin !== null || session === null) return;
       agir(() => session!.finDuTour());
     },
+    depenserPM: () => (session === null ? true : session.depenserPM()),
     choisirPlace,
     peutPreter: () => actif && !commence && fin === null && place !== null,
     preter,
@@ -392,7 +410,7 @@ export function setupCombatUi(deps: CombatUiDeps): CombatUi {
       if (!actif) return "0";
       if (session === null) return `1:${totalLignes}`;
       const e = session.etat();
-      return `2:${commence ? 1 : 0}${fin !== null ? 1 : 0}:${totalLignes}:${e.paJoueur}:${e.pvJoueur}:${e.pvEnnemi}:${session.distanceCible()}:${place ?? -1}:${selection ?? -1}`;
+      return `2:${commence ? 1 : 0}${fin !== null ? 1 : 0}:${totalLignes}:${e.paJoueur}:${e.pmJoueur}:${e.pvJoueur}:${e.pvEnnemi}:${session.distanceCible()}:${place ?? -1}:${selection ?? -1}`;
     },
   };
 }

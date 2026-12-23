@@ -8,11 +8,14 @@ assumées de la tranche.
 
 Cliquer sur un ennemi **adjacent** prépare un duel 1v1 : pendant la phase
 « préparée », le joueur choisit sa **place d'initiative** (1ʳᵉ ou 2ⁿᵈ place,
-style Dofus) dans le bloc central ⚔️ de la bottom bar, et le combat ne
-démarre qu'au clic sur « Prêt ». Ensuite le joueur dépense ses PA
-(sort sélectionné dans la barre de sorts → clic sur la carte ennemie pour
-cibler, + Frappe) tant que son tour dure, puis l'ennemi joue (pas glouton +
-attaque), et ainsi de suite jusqu'à la mort de l'un des deux.
+style Dofus) dans le bloc central ⚔️ de la bottom bar, se **replace librement
+sur la carte** (mouvement gratuit en préparation) ; le combat ne démarre
+qu'au clic sur « Prêt ». Ensuite le joueur dépense ses PA (sort sélectionné
+dans la barre de sorts → clic sur la carte ennemie pour cibler, + Frappe) et
+ses **PM pour se déplacer** (chaque pas coûtant 1 PM), avec obligation de
+**ligne de vue** vers la cible ; l'ennemi joue (pas glouton + attaque), et
+ainsi de suite jusqu'à la mort de l'un des deux. Tout se passe **sur la map
+d'exploration** (plus de scène d'arène dédiée).
 
 ## Les trois fichiers
 
@@ -21,6 +24,7 @@ attaque), et ainsi de suite jusqu'à la mort de l'un des deux.
 | `src/game/enemies.ts` | Bestiaire : définitions des ennemis + placement des spawns | **données pures uniquement** (comme `npcs.ts`, `origines.ts`) |
 | `src/game/combat.ts` | Moteur de combat : session, sorts, Frappe, IA ennemie | **logique pure** : aucun DOM, aucun Pixi |
 | `src/systems/combat_ui.ts` | Contrat `CombatUi` + panneau DOM `#combat` (réduit informatif) | lecture seule de la session : il appelle le moteur puis relit `etat()` |
+| `src/game/los.ts` | Ligne de vue : tracé de Bresenham symétrique (`ligneDeVue`) | **logique pure** : aucune dépendance au DOM ou à Pixi |
 
 Le moteur modifie **directement les entités réelles** : `player.avatar.pv/pa`
 et `foe.foe.pv`. Les entités restent la source de vérité — pas de copie
@@ -30,30 +34,30 @@ d'état à resynchroniser.
 
 ```
 clic sur ennemi adjacent (interaction.ts)
-        │
+        │   ← en phase préparée, les clics au sol restent autorisés
         ▼
 combat_ui.start(foe)          ← phase « préparée », actif = true
         │                        (slots cliquables : choisir 1ʳᵉ/2ⁿᵈ place)
+        │                        (clic au sol → déplacement GRATUIT)
         ▼
 bouton « Prêt » (bottom bar)  ← activé seulement après un choix de place
         │                        session.demarrer(joueurEnPremier)
-        │
         ▼
-main.ts : blocked() → true    ← movement.ts gèle tout mouvement
-        │
-  ┌─────┴────────────── tour du joueur ─────────────┐
-  │  sort cliqué (barre de sorts) → sélection       │
-  │  clic carte ennemie → lance le sort sélectionné │
-  │  Frappe (1 PA, portée 0-1, neutre)             │
-  │  Fin du tour → phase ennemie → PA restaurés     │
-  └─────┬────────────────────────────────────────────┘
+  ┌─────┴───────────── tour du joueur ────────────────┐
+  │  clic au sol → pas vers case voisine : -1 PM      │
+  │  (hook `autoriserPas` de movement.ts → `depenserPM`) │
+  │  sort cliqué (barre de sorts) → sélection          │
+  │  clic carte ennemi → lance le sort (LOS requis)   │
+  │  Frappe (1 PA, portée 0-1, neutre, LOS)           │
+  │  Fin du tour → phase ennemie → PA restaurés       │
+  └─────┬──────────────────────────────────────────────┘
         │ pv ≤ 0 d'un côté → terminer(result)
         ▼
 onEnd(result, foe)  (main.ts) : victoire → l'ennemi meurt (case libérée)
-                                 défaite   → joueur remis à PV max
+                                 défaite   → joueur remis à PV max, PM restaurés
         │
         ▼
-bouton « Continuer » → panneau fermé, actif = false, blocked() → false
+bouton « Continuer » → panneau fermé, actif = false
 ```
 
 ## Le moteur (`combat.ts`)
@@ -62,9 +66,11 @@ bouton « Continuer » → panneau fermé, actif = false, blocked() → false
 
 ```ts
 startCombat(opts: CombatOptions): CombatSession
-// opts : player, foe, isFree, rng, onEnd
-// session : isActive(), demarrer(joueurEnPremier), peutLancerSort(),
-//           peutFrapper(), lancerSort(), frappe(), finDuTour(), etat()
+// opts : player, foe, isFree, rng, onEnd, estObstacle?
+// session : isActive(), aCommence(), estFinie(), demarrer(joueurEnPremier),
+//           peutLancerSort(), peutFrapper(), lancerSort(), frappe(),
+//           depenserPM(), finDuTour(), etat()
+// etat() : expose aussi pmJoueur / pmMaxJoueur (pips ambres dans l'UI)
 ```
 
 Chaque action retourne un `string[]` de **lignes de log** : le moteur ne sait
@@ -72,10 +78,21 @@ pas afficher, c'est l'UI qui fait `logLigne(...)` pour chaque ligne.
 
 ### Règles de la tranche
 
-- **Portée = distance de Manhattan**, sans ligne de vue (pas de LOS en v1).
+- **Portée = distance de Manhattan** + **ligne de vue** (Bresenham symétrique
+  via `los.ts` / `ligneDeVue`) : une cible non adjacente cachée derrière un
+  obstacle infranchissable est hors de vue ; `attaquer()` retourne une ligne de
+  log explicite et `peutLancerSort()` grise le sort. ⚠️ v1 : les seuls
+  obstacles reconnus sont les **cases infranchissables de la carte** — ni les
+  PNJ, ni les autres ennemis ne bloquent la vue.
 - **PA du joueur** : chaque sort/Frappe coûte `coutPA` PA ; « Fin du tour »
   restaure `pa = paMax`. Le joueur ne peut donc jamais dépenser ses PA en
   exploration (ils sont restaurés à la fin de chaque tour ET à `terminer()`).
+- **PM du joueur** : en phase préparée, chaque pas est **gratuit**
+  (`depenserPM()` retourne toujours true tant que `combatStarted` est faux) ;
+  une fois le combat lancé, chaque pas consenti décompte 1 PM et `pmJoueur` est
+  restauré en fin de tour et à `terminer()`. Le pas est refusé quand les PM
+  sont épuisés → le chemin en cours est abandonné (hook `autoriserPas` de
+  `movement.ts`).
 - **Initiative déterministe (style Dofus)** : le joueur choisit sa place
   (1ʳᵉ ou 2ⁿᵈ) pendant la phase préparée ; `demarrer(joueurEnPremier)`
   ordonne les tours en conséquence. La rng seedée ne sert plus qu'aux
@@ -101,7 +118,8 @@ pas afficher, c'est l'UI qui fait `logLigne(...)` pour chaque ligne.
 - Pas de système de Voie : le joueur connaît TOUS les sorts de son Origine
   (cf. question ouverte dans `docs/03_systemes_jeu/20_sorts.md`).
 - L'ennemi « se téléporte » case par case pendant sa phase (pas d'animation
-  de déplacement dans le monde — le panneau DOM couvre l'écran).
+  de pas dans le monde — ses pas sont visibles en saccades, l'IA joue en une
+  seule fois).
 
 ## Le bestiaire (`enemies.ts`)
 
@@ -160,10 +178,18 @@ le spawn, l'IA et le panneau suivent les données.
   cliquables : elles sélectionnent un sort (flow « cible », voir ci-dessus).
   Le panneau `#combat` montre cartes PV, phase, pips PA, distance,
   « Continuer ».
-- `isActive()` est consommé par `main.ts` pour geler le mouvement
-  (`setupMovement(player, isFree, blocked)`).
+- `isActive()` / `estFinie()` sont consommés par `main.ts` : le mouvement
+  n'est gelé qu'une fois le combat TERMINÉ ; pendant le combat, chaque pas
+  passe par `depenserPM()` (hook `autoriserPas` de `movement.ts`).
 
-## L'arène (`src/render/arena.ts`)
+## L'arène (`src/render/arena.ts`) — désactivée mais conservée
+
+⚠️ **Depuis le chantier « positionnement tactique » (23.12.2026), l'arène
+n'est plus importée par `main.ts`** : le combat se déroule désormais sur la
+map d'exploration (placement du joueur par clics, mouvements payants en PM,
+flash rouge de case via `marker.api.flash` pour les dégâts). Le fichier reste
+sur disque pour une éventuelle revalidation (donjon salle par salle, voir
+« pistes d'évolution »).
 
 Scène Pixi **parallèle** à la scène monde (même `app.stage`, autre container
 root, `visible=false` par défaut). Elle ne touche jamais aux vues du monde :
@@ -187,20 +213,28 @@ un seul parent possible par vue).
 
 1. Spawn des ennemis après les PNJ (`createFoeSpawns`), entités miniplex avec
    composant `foe`.
-2. `baseCombatUi = setupCombatUi({ panel, player, isFree, onDamage, onEnd })` ;
-   `onDamage: (cote, degats) => arena.frappe(cote, degats)`.
-3. Enveloppe `combatUi: CombatUi` dans `main.ts` : `start(foe)` appelle d'abord
-   `arena.enter(...)` puis masque la scène monde (`scene.visible = false`) ;
-   `onEnd` fait `arena.leave()` + `scene.visible = true` avant le traitement
-   victoire/défaite.
-4. `interaction.ts` route le clic sur un ennemi vers `combatUi.start(foe)`
-   (seulement si adjacent, comme pour les PNJ).
-5. `onEnd` : victoire → l'ennemi est retiré du monde et sa case libérée ;
-   défaite → `avatar.pv = avatar.pvMax`.
+2. `baseCombatUi = setupCombatUi({ panel, player, isFree, onDamage, onEnd,
+   estObstacle })` ; `estObstacle: (x, z) => !isWalkable(map, x, z)` (la
+   source de la LOS) ; `onDamage` déclenche un **flash rouge de case**
+   (`marker.api.flash`) sur la case de l'ennemi engagé (`ennemiEngage`) ou sur
+   le joueur.
+3. Enveloppe `combatUi: CombatUi` : `start(foe)` mémorise simplement la
+   créature engagée puis relaie ; `onEnd` remet `ennemiEngage = null`.
+4. `interaction.ts` route le clic sur un ennemi vers `combatUi.start(foe)` ;
+   en phase préparée (`combat.aCommence()` faux) les clics au sol restent
+   autorisés → **placement tactique gratuit** avant « Prêt ».
+5. Hook de mouvement : `setupMovement(player, isFree,
+   () => combatUi.isActive() && combatUi.estFinie(), peutFaireUnPas)` — le
+   mouvement n'est gelé qu'une fois le combat TERMINÉ ; chaque pas pendant le
+   combat passe par `peutFaireUnPas` → `combatUi.depenserPM()`.
+6. `onEnd` : victoire → l'ennemi est retiré du monde et sa case libérée ;
+   défaite → `avatar.pv = avatar.pvMax` (et PM restaurés via `terminer()`).
+7. `systemPortails` : inactif pendant un combat (`if (combatUi.isActive())
+   return;`) — le positionnement tactique a la main sur les portails.
 
 ## Pistes d'évolution (quand on sortira de la tranche)
 
-- Ligne de vue réelle (Bresenham sur la grille) pour les portées ≥ 2.
+- Élargir la LOS v1 : occultation par les PNJ/ennemis, portées diagonales, obstructions partielles.
 - Choix de Voie → le joueur ne connaît qu'un sort signature (voir docs/20).
 - Effets des sorts de soutien (soin, boost, POD…).
 - Multi-combat et zones de sorts effectives.

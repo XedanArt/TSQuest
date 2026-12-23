@@ -852,22 +852,35 @@
       #combat .combat-bar-fill-foe {
         background: #ff7a7a;
       }
-      /* Pips de PA : un losange par point maximal, remplis = disponibles. */
-      #combat .combat-pa-pips {
+      /* Pips PA/PM : un losange par point maximal, remplis = disponibles.
+         PA = bleus (action), PM = ambres (déplacement du tour de joueur). */
+      #combat .combat-pa-pips,
+      #combat .combat-pm-pips {
         display: flex;
         gap: 5px;
         justify-content: flex-end;
         margin-top: 4px;
       }
-      #combat .pa-pip {
+      #combat .pa-pip,
+      #combat .pm-pip {
         width: 8px;
         height: 8px;
         transform: rotate(45deg);
-        border: 1px solid #9ad0ff;
+        border: 1px solid;
+      }
+      #combat .pa-pip {
+        border-color: #9ad0ff;
         background: rgba(154, 208, 255, 0.08);
       }
       #combat .pa-pip.plein {
         background: #9ad0ff;
+      }
+      #combat .pm-pip {
+        border-color: #ffd97a;
+        background: rgba(255, 217, 122, 0.08);
+      }
+      #combat .pm-pip.plein {
+        background: #ffd97a;
       }
       #combat .combat-buttons {
         display: flex;

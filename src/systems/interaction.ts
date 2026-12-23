@@ -3,7 +3,9 @@
  *
  * Un seul point d'entrée (`onGridClick`) qui arbitre, dans cet ordre :
  * 1. dialogue ouvert  → le clic avance/ferme le dialogue ;
- * 1bis. combat actif  → le clic est ignoré (le panneau DOM prend la main) ;
+ * 1bis. combat lancé  → le clic est ignoré (le panneau DOM prend la main) ;
+ *         pendant la phase préparée, les clics restent actifs pour se
+ *         repositionner sur la carte (combat tactique) ;
  * 2. case d'un PNJ    → adjacent ? conversation (vue Hades) : cheminer ;
  * 2bis. case d'un ennemi → adjacent ? combat : cheminer vers une case voisine ;
  * 3. case hors carte / bloquée / occupée → flash rouge (blocage propre) ;
@@ -67,9 +69,10 @@ export function setupClickHandler(deps: InteractionDeps): (g: GridPos) => void {
       return;
     }
 
-    // 1bis. Combat en cours : le panneau DOM pilote tout, le clic
-    //        sur le monde est ignoré (mouvement gelé par movement.ts).
-    if (combat.isActive()) return;
+    // 1bis. Combat LANCÉ (« Prêt » cliqué) : le panneau DOM pilote tout,
+    //        le clic sur le monde est ignoré. Pendant la phase préparée,
+    //        on laisse passer : le joueur se repositionne sur la carte.
+    if (combat.isActive() && combat.aCommence()) return;
 
     // PNJ et ennemis n'existent qu'en plaine : on les ignore ailleurs.
     const enPlaine = zone.id === "plaine";

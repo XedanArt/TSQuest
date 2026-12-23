@@ -10,6 +10,10 @@
  * La progression de l'animation est stockée dans l'entité
  * (`moveProgress`, de 0 à 1) ; le système de rendu s'en sert pour
  * interpoler visuellement.
+ *
+ * Hook `autoriserPas` : appelé juste avant de démarrer chaque pas ; s'il
+ * retourne false, le pas est refusé (clic → chemin abandonné, clavier → pas
+ * ignoré). Utilisé pour décompter les PM du tour de combat.
  */
 import { MOVE_DURATION } from "../game/config";
 import type { IsFree } from "../game/pathfinding";
@@ -52,6 +56,7 @@ export function setupMovement(
   player: PlayerEntity,
   isFree: IsFree,
   blocked?: () => boolean,
+  autoriserPas?: () => boolean,
 ): System {
   return (world, dt) => {
     void world; // réservé aux futurs systèmes (collisions entre entités, etc.)
@@ -97,6 +102,12 @@ export function setupMovement(
       }
       player.path.shift();
       if (isFree(next.x, next.z)) {
+        // Dernier garde-fou avant de démarrer le pas (PM en combat) : un refus
+        // abandonne le chemin en cours.
+        if (autoriserPas !== undefined && !autoriserPas()) {
+          player.path = undefined;
+          return;
+        }
         player.moveTarget = { ...next };
         player.moveProgress = 0;
       } else {
@@ -110,7 +121,7 @@ export function setupMovement(
 
     const nx = player.grid.x + dir.x;
     const nz = player.grid.z + dir.z;
-    if (isFree(nx, nz)) {
+    if (isFree(nx, nz) && (autoriserPas === undefined || autoriserPas())) {
       player.moveTarget = { x: nx, z: nz };
       player.moveProgress = 0;
     }
