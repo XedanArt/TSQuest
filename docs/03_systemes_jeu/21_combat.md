@@ -251,3 +251,19 @@ un seul parent possible par vue).
 - Effets des sorts de soutien (soin, boost, POD…).
 - Multi-combat et zones de sorts effectives.
 - Butin / XP / persistance des morts ; respawn seedé.
+
+## Finalisation automatique (correction « le combat ne se termine pas »)
+
+**Symptôme corrigé** : une fois le mob K.O., le joueur restait bloqué
+impossible d'avancer tant qu'il ne cliclait pas « Continuer » (mouvement
+gelé par le hook `isActive() && estFinie()`).
+
+**Correction** (`src/systems/combat_ui.ts`) : dès que `fin` est déclaré
+(victoire OU défaite), un timer de **1500 ms** appelle automatiquement
+`terminerAffichage()` — le monstre disparaît, le joueur retrouve l'état
+hors-combat sans aucune intervention. Le bouton « Continuer » reste
+affiché pendant ce délai pour finaliser immédiatement si envie. Le timer
+est annulé à chaque `start()` et à chaque finalisation (pas de doublon).
+
+Le gel de mouvement ne dure donc plus que ce court délai de lecture, puis
+devient permissif mécaniquement (`isActive()` false).

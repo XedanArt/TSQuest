@@ -172,6 +172,17 @@ export function setupCombatUi(deps: CombatUiDeps): CombatUi {
   let sortsCourants: readonly Sort[] = [];
   let lignesLog: string[] = [];
   let totalLignes = 0;
+  // Finalisation automatique : dès que `fin` est déclaré, un timer appelle
+  // terminerAffichage() après un court délai (le temps de lire « Victoire ! »).
+  // Le bouton « Continuer » reste disponible pour finaliser immédiatement.
+  let timerFin: number | null = null;
+
+  function annulerTimerFin(): void {
+    if (timerFin !== null) {
+      window.clearTimeout(timerFin);
+      timerFin = null;
+    }
+  }
 
   /** Ajoute une ligne au log (cap 40, le plus ancien tombe). */
   function logLigne(texte: string): void {
@@ -247,6 +258,14 @@ export function setupCombatUi(deps: CombatUiDeps): CombatUi {
       logLigne(fin === "victoire" ? "Victoire !" : "Défaite…");
       bContinuer.hidden = false;
       afficherSlots();
+      // Finalisation automatique : le mob disparaît et le joueur retrouve
+      // l'état hors-combat sans aucune intervention (clic « Continuer »
+      // possible immédiatement en attendant).
+      annulerTimerFin();
+      timerFin = window.setTimeout(() => {
+        timerFin = null;
+        terminerAffichage();
+      }, 1500);
     }
   }
 
@@ -295,6 +314,7 @@ export function setupCombatUi(deps: CombatUiDeps): CombatUi {
   }
 
   function terminerAffichage(): void {
+    annulerTimerFin();
     const result = fin;
     const foe = foeCourant;
     actif = false;
@@ -327,6 +347,7 @@ export function setupCombatUi(deps: CombatUiDeps): CombatUi {
     commence = false;
     fin = null;
     finDeclaree = false;
+    annulerTimerFin();
     // Place pré-sélectionnée (1ʳᵉ) : le bouton « Prêt » est immédiatement
     // actionnable ; le joueur peut encore changer en cliquant l'autre slot.
     place = 0;
